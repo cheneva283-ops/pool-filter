@@ -25,7 +25,7 @@ jobs:
           node-version: '20'
       - name: Start local node checker
         run: |
-          curl -sL https://raw.githubusercontent.com/cheneva283-ops/cm-Workers-CheckSocks5/main/_worker.js -o checker-src.js
+          curl -sL https://raw.githubusercontent.com/lsh8848/cm-Workers-CheckSocks5/main/_worker.js -o checker-src.js
           python3 - <<'PY'
           src = open('checker-src.js', encoding='utf-8').read()
           shim = """import net from 'node:net';
