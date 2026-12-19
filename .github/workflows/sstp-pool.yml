@@ -1,0 +1,99 @@
+name: SSTP Pool
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sstp-pool
+  cancel-in-progress: false
+
+jobs:
+  sstp-pool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Start local node checker
+        run: |
+          curl -sL https://raw.githubusercontent.com/cheneva283-ops/cm-Workers-CheckSocks5/main/_worker.js -o checker-src.js
+          python3 - <<'PY'
+          src = open('checker-src.js', encoding='utf-8').read()
+          shim = """import net from 'node:net';
+          import tls from 'node:tls';
+          function connect(addr, opts) {
+            const [hostname, portStr] = String(addr).rsplit ? [] : [];
+            const i = String(addr).lastIndexOf(':');
+            const host = String(addr).slice(0, i);
+            const port = Number(String(addr).slice(i + 1));
+            const secure = opts && opts.secureTransport === 'on';
+            const sock = secure
+              ? tls.connect({ host, port, servername: host, rejectUnauthorized: false })
+              : net.connect({ host, port });
+            sock.setNoDelay(true);
+            const opened = new Promise((res, rej) => { sock.once(secure ? 'secureConnect' : 'connect', res); sock.once('error', rej); });
+            const readable = new ReadableStream({
+              start(controller) {
+                sock.on('data', (d) => { try { controller.enqueue(new Uint8Array(d)); } catch {} });
+                sock.on('end', () => { try { controller.close(); } catch {} });
+                sock.on('error', (e) => { try { controller.error(e); } catch {} });
+              },
+              cancel() { sock.destroy(); },
+            });
+            const writable = new WritableStream({
+              write(chunk) { return new Promise((res, rej) => sock.write(Buffer.from(chunk), (e) => e ? rej(e) : res())); },
+              close() { sock.end(); },
+              abort() { sock.destroy(); },
+            });
+            return { readable, writable, opened, close: () => sock.destroy() };
+          }
+          """
+          assert "import { connect } from 'cloudflare:sockets';" in src, 'connect import not found'
+          src = src.replace("import { connect } from 'cloudflare:sockets';", shim, 1)
+          open('checker.mjs', 'w', encoding='utf-8').write(src)
+          print('checker.mjs generated, bytes', len(src))
+          PY
+          cat > server.mjs <<'JS'
+          import http from 'node:http';
+          import worker from './checker.mjs';
+          const server = http.createServer(async (req, res) => {
+            try {
+              const url = 'http://127.0.0.1:8787' + req.url;
+              const request = new Request(url, { method: req.method, headers: req.headers });
+              const response = await worker.fetch(request, {}, { waitUntil() {}, passThroughOnException() {} });
+              res.writeHead(response.status, Object.fromEntries(response.headers));
+              res.end(Buffer.from(await response.arrayBuffer()));
+            } catch (e) {
+              res.writeHead(500, { 'content-type': 'text/plain' });
+              res.end(String(e && e.stack || e));
+            }
+          });
+          server.listen(8787, '127.0.0.1', () => console.log('checker listening on 127.0.0.1:8787'));
+          JS
+          nohup node server.mjs > checker.log 2>&1 &
+          for i in $(seq 1 20); do curl -s 'http://127.0.0.1:8787/check?sstp=vpn:vpn@www.iplocate.io:443' && break; sleep 1; done
+          echo
+          echo "local checker ready"
+          cat checker.log || true
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run SSTP pool
+        run: python sstp/sstp_pool.py
+      - name: Publish to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./public
+          keep_files: true
