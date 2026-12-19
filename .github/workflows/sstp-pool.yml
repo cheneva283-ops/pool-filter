@@ -30,11 +30,9 @@ jobs:
           src = open('checker-src.js', encoding='utf-8').read()
           shim = """import net from 'node:net';
           import tls from 'node:tls';
-          function connect(addr, opts) {
-            const [hostname, portStr] = String(addr).rsplit ? [] : [];
-            const i = String(addr).lastIndexOf(':');
-            const host = String(addr).slice(0, i);
-            const port = Number(String(addr).slice(i + 1));
+          function connect(addr, opts={}) {
+            const host = typeof addr === 'string' ? addr.slice(0, addr.lastIndexOf(':')) : addr.hostname;
+            const port = typeof addr === 'string' ? Number(addr.slice(addr.lastIndexOf(':') + 1)) : addr.port;
             const secure = opts && opts.secureTransport === 'on';
             const sock = secure
               ? tls.connect({ host, port, servername: host, rejectUnauthorized: false })
