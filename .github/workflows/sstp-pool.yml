@@ -37,7 +37,7 @@ jobs:
               gen = datetime.strptime(data["generated_at"], "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
               age_h = (datetime.now(timezone.utc) - gen).total_seconds() / 3600
               print(f"pool age: {age_h:.2f}h")
-              if age_h < 2:
+              if age_h < 1:
                   skip = "true"
                   print("pool fresh (<2h), skipping this run")
           except Exception as e:
