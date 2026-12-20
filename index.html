@@ -39,9 +39,21 @@
   .brand{display:flex; gap:14px; align-items:center; min-width:0}
   .logo{
     width:52px; height:52px; flex:0 0 auto; border-radius:15px; display:grid; place-items:center;
-    font-size:26px; background:linear-gradient(145deg,#1d3a5f,#123326);
+    color:var(--green); background:linear-gradient(145deg,#1d3a5f,#123326);
     border:1px solid var(--line2); box-shadow:var(--shadow);
   }
+  .logo svg{width:28px; height:28px}
+  .icon{width:16px; height:16px; flex:0 0 auto; display:block}
+  .icon.fill{fill:currentColor}
+  .icon.stroke{fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+  .kpi .label .icon{width:15px; height:15px}
+  .kpi.blue .label{color:#93c5fd} .kpi.green .label{color:#6ee7b7}
+  .kpi.amber .label{color:#fcd34d} .kpi.violet .label{color:#c4b5fd}
+  .banner .warn-icon{width:18px; height:18px; flex:0 0 auto; color:var(--amber)}
+  .banner .banner-text{display:flex; align-items:center; gap:10px}
+  .chip .code{font-size:11px; font-weight:700; letter-spacing:.06em; opacity:.75}
+  button .icon,.btn .icon{opacity:.92}
+  button:hover .icon,.btn:hover .icon{opacity:1}
   h1{margin:0; font-size:clamp(24px,4.5vw,34px); letter-spacing:.2px; line-height:1.15}
   h1 .accent{color:var(--green)}
   .subtitle{color:var(--muted); margin-top:4px; font-size:14px}
@@ -87,10 +99,11 @@
     background:#1a2740; color:var(--text); border-radius:10px;
     padding:9px 15px; font:inherit; font-size:14px; font-weight:600;
     display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
-    transition:background .15s,border-color .15s,transform .05s;
+    transition:background .15s,border-color .15s,transform .12s,box-shadow .15s;
+    box-shadow:0 1px 0 rgba(255,255,255,.04) inset;
   }
-  button:hover,.btn:hover{background:#223354; text-decoration:none}
-  button:active{transform:translateY(1px)}
+  button:hover,.btn:hover{background:#223354; border-color:#3a5480; text-decoration:none; transform:translateY(-1px); box-shadow:0 6px 16px rgba(0,0,0,.28)}
+  button:active,.btn:active{transform:translateY(0)}
   button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
   .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
 
@@ -186,7 +199,7 @@
 
   <header>
     <div class="brand">
-      <div class="logo" aria-hidden="true">📡</div>
+      <div class="logo" aria-hidden="true"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="2.2"/><path d="M12 12 L19 5"/><path d="M7.5 16.5a6.4 6.4 0 1 1 9 0"/><path d="M4.6 19.4a10.5 10.5 0 1 1 14.8 0"/></svg></div>
       <div>
         <h1>pool<span class="accent">-</span>filter</h1>
         <div class="subtitle">免费住宅节点池 · 实时状态</div>
@@ -199,28 +212,28 @@
   </header>
 
   <div class="banner" id="errorBanner">
-    <span>⚠️ 数据加载失败，可能是网络问题或池子正在刷新。</span>
+    <span class="banner-text"><svg class="icon stroke warn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>数据加载失败，可能是网络问题或池子正在刷新。</span></span>
     <button type="button" id="retryBtn">重试</button>
   </div>
 
   <section class="grid kpis" aria-label="关键指标">
     <div class="card kpi blue">
-      <div class="label">🎯 筛选成功</div>
+      <div class="label"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>筛选成功</span></div>
       <div class="value skeleton" id="kSuccess">--</div>
       <div class="note" id="kSuccessNote">候选检测后存活</div>
     </div>
     <div class="card kpi green">
-      <div class="label">🏠 住宅 IP</div>
+      <div class="label"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>住宅 IP</span></div>
       <div class="value skeleton" id="kResidential">--</div>
       <div class="note">ip-api 复核估算</div>
     </div>
     <div class="card kpi amber">
-      <div class="label">🏢 机房 IP</div>
+      <div class="label"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/><path d="M10 21v-3h4v3"/></svg><span>机房 IP</span></div>
       <div class="value skeleton" id="kDatacenter">--</div>
       <div class="note">排序靠后，作备选</div>
     </div>
     <div class="card kpi violet">
-      <div class="label">🇺🇸 美国住宅</div>
+      <div class="label"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.5 13.5 0 0 1 0 18 13.5 13.5 0 0 1 0-18z"/></svg><span>美国住宅</span></div>
       <div class="value skeleton" id="kUs">--</div>
       <div class="note" id="kUsNote">已入选本轮导出</div>
     </div>
@@ -244,9 +257,9 @@
       </dl>
 
       <div class="actions">
-        <a class="btn" href="https://t.me/pool_filter_watch" target="_blank" rel="noopener">✈️ Telegram 监测群</a>
-        <a class="btn" href="https://github.com/cheneva283-ops/pool-filter" target="_blank" rel="noopener">🐙 GitHub 仓库</a>
-        <button type="button" id="refreshBtn">🔄 刷新数据</button>
+        <a class="btn" href="https://t.me/pool_filter_watch" target="_blank" rel="noopener"><svg class="icon fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg><span>Telegram 监测群</span></a>
+        <a class="btn" href="https://github.com/cheneva283-ops/pool-filter" target="_blank" rel="noopener"><svg class="icon fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub 仓库</span></a>
+        <button type="button" id="refreshBtn"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10"/><path d="M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg><span>刷新数据</span></button>
       </div>
     </div>
 
@@ -285,7 +298,7 @@
   </section>
 
   <footer>
-    ⚠️ 请谨慎使用：本池筛选的是免费志愿者节点，住宅属性为估算，稳定性与纯净度都不保证，
+    <strong style="color:var(--amber)">请谨慎使用：</strong>本池筛选的是免费志愿者节点，住宅属性为估算，稳定性与纯净度都不保证，
     不能完全替代付费机场或自建线路；重要账号请勿依赖，节点随时可能失效，用之前先确认池子新鲜。
     数据来源：<a href="https://cheneva283-ops.github.io/pool-filter/data.json">data.json</a>，页面每 5 分钟自动重新拉取。
   </footer>
@@ -324,7 +337,7 @@
     return isFinite(n) ? n : (fallback || 0);
   }
   function flag(code) {
-    if (!/^[A-Z]{2}$/.test(code || "")) return "🌐";
+    if (!/^[A-Z]{2}$/.test(code || "")) return "";
     return String.fromCodePoint.apply(null, code.split("").map(function (c) {
       return 0x1F1E6 + c.charCodeAt(0) - 65;
     }));
@@ -478,7 +491,7 @@
     html += codes.map(function (code) {
       return '<button type="button" class="chip" data-country="' + esc(code) +
         '" aria-pressed="' + (state.countryFilter === code) + '">' +
-        flag(code) + " " + esc(countryName(code)) + " " + counts[code] + "</button>";
+        '<span class="code">' + esc(code) + "</span> " + esc(countryName(code)) + " " + counts[code] + "</button>";
     }).join("");
     $("countryChips").innerHTML = html;
     Array.prototype.forEach.call($("countryChips").querySelectorAll(".chip"), function (chip) {
@@ -563,7 +576,7 @@
 
   $("refreshBtn").addEventListener("click", function () {
     toast("正在刷新数据…");
-    load().then(function () { toast("数据已更新 🔄"); });
+    load().then(function () { toast("数据已更新"); });
   });
   $("retryBtn").addEventListener("click", load);
   $("search").addEventListener("input", function (e) {
