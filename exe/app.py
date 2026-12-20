@@ -40,6 +40,35 @@ AMBER = "#fbbf24"
 RED = "#f87171"
 PURPLE = "#a78bfa"
 
+THEMES = {
+    "dark": dict(bg=BG, card=CARD, card2=CARD2, border=BORDER, text=TEXT,
+                 muted=MUTED, accent=ACCENT, green=GREEN, amber=AMBER,
+                 red=RED, purple=PURPLE, btn_active="#1d2f4f",
+                 accent_bg="#0e4a66", accent_fg="#e0f2fe",
+                 accent_active="#155e82", selected="#1d3a5f",
+                 us_bg="#2e2150"),
+    "light": dict(bg="#eef2f8", card="#ffffff", card2="#e8eef8",
+                  border="#b9c8df", text="#16233a", muted="#4d617e",
+                  accent="#2563eb", green="#059669", amber="#b45309",
+                  red="#e11d48", purple="#7c3aed", btn_active="#dbe6f6",
+                  accent_bg="#dbeafe", accent_fg="#1e40af",
+                  accent_active="#bfdbfe", selected="#dbeafe",
+                  us_bg="#ede9fe"),
+}
+
+
+def latency_tag(lat):
+    """延迟分级 tag：<1500 绿 / 1500-3000 黄 / >3000 红。"""
+    try:
+        v = float(lat)
+    except (TypeError, ValueError):
+        return "lat_mid"
+    if v < 1500:
+        return "lat_fast"
+    if v <= 3000:
+        return "lat_mid"
+    return "lat_slow"
+
 
 def resource_path(name):
     """资源文件路径：PyInstaller 单文件运行时在 sys._MEIPASS，源码运行时在脚本旁。"""
@@ -81,14 +110,14 @@ def pool_age_text(gen, now=None):
 def freshness(gen, now=None):
     """返回 (文案, 颜色)：<2h 新鲜 / 2-4h 偏旧 / >4h 过期。"""
     if gen is None:
-        return "状态未知", MUTED
+        return "状态未知", "muted"
     now = now or datetime.now(timezone.utc)
     hours = (now - gen).total_seconds() / 3600
     if hours < 2:
-        return "池子新鲜", GREEN
+        return "池子新鲜", "green"
     if hours < 4:
-        return "池子偏旧", AMBER
-    return "池子过期", RED
+        return "池子偏旧", "amber"
+    return "池子过期", "red"
 
 
 def clean_org(node):
@@ -157,11 +186,13 @@ class App:
         self.data = None
         self.nodes = []
         self._queue = queue.Queue()
+        self.theme = "dark"
+        self.colors = THEMES[self.theme]
         root.title("pool-filter · 节点池状态")
         self._set_icon()
         root.geometry("980x680")
         root.minsize(820, 560)
-        root.configure(bg=BG)
+        root.configure(bg=self.colors["bg"])
         self._style()
         self._build()
         self.root.after(100, self._poll_queue)
@@ -196,50 +227,77 @@ class App:
     # ---------- 样式 ----------
     def _style(self):
         ttk = self.ttk
+        c = self.colors
         s = ttk.Style()
         s.theme_use("clam")
-        s.configure("TFrame", background=BG)
-        s.configure("Card.TFrame", background=CARD, relief="flat")
-        s.configure("TLabel", background=BG, foreground=TEXT,
+        s.configure("TFrame", background=c["bg"])
+        s.configure("Card.TFrame", background=c["card"], relief="flat")
+        s.configure("TLabel", background=c["bg"], foreground=c["text"],
                     font=("Microsoft YaHei UI", 10))
-        s.configure("Card.TLabel", background=CARD, foreground=TEXT)
-        s.configure("Muted.TLabel", background=BG, foreground=MUTED,
+        s.configure("Card.TLabel", background=c["card"], foreground=c["text"])
+        s.configure("Muted.TLabel", background=c["bg"], foreground=c["muted"],
                     font=("Microsoft YaHei UI", 9))
-        s.configure("CardMuted.TLabel", background=CARD, foreground=MUTED,
+        s.configure("CardMuted.TLabel", background=c["card"], foreground=c["muted"],
                     font=("Microsoft YaHei UI", 9))
-        s.configure("Title.TLabel", background=BG, foreground=TEXT,
+        s.configure("Title.TLabel", background=c["bg"], foreground=c["text"],
                     font=("Microsoft YaHei UI", 20, "bold"))
-        s.configure("Sub.TLabel", background=BG, foreground=MUTED,
+        s.configure("Sub.TLabel", background=c["bg"], foreground=c["muted"],
                     font=("Microsoft YaHei UI", 10))
-        s.configure("KpiNum.TLabel", background=CARD,
+        s.configure("KpiNum.TLabel", background=c["card"],
                     font=("Microsoft YaHei UI", 26, "bold"))
-        s.configure("TButton", background=CARD2, foreground=TEXT,
-                    bordercolor=BORDER, focusthickness=0, padding=(12, 6),
+        s.configure("TButton", background=c["card2"], foreground=c["text"],
+                    bordercolor=c["border"], focusthickness=0, padding=(12, 6),
                     font=("Microsoft YaHei UI", 10))
-        s.map("TButton", background=[("active", "#1d2f4f")],
-              foreground=[("active", TEXT)])
-        s.configure("Accent.TButton", background="#0e4a66", foreground="#e0f2fe")
-        s.map("Accent.TButton", background=[("active", "#155e82")])
-        s.configure("TCombobox", fieldbackground=CARD2, background=CARD2,
-                    foreground=TEXT, arrowcolor=MUTED, bordercolor=BORDER,
-                    padding=(6, 4))
-        s.map("TCombobox", fieldbackground=[("readonly", CARD2)],
-              foreground=[("readonly", TEXT)])
-        s.configure("TEntry", fieldbackground=CARD2, foreground=TEXT,
-                    bordercolor=BORDER, insertcolor=TEXT, padding=(6, 4))
-        s.configure("TCheckbutton", background=BG, foreground=TEXT,
+        s.map("TButton", background=[("active", c["btn_active"])],
+              foreground=[("active", c["text"])])
+        s.configure("Accent.TButton", background=c["accent_bg"],
+                    foreground=c["accent_fg"])
+        s.map("Accent.TButton", background=[("active", c["accent_active"])])
+        s.configure("TCombobox", fieldbackground=c["card2"], background=c["card2"],
+                    foreground=c["text"], arrowcolor=c["muted"],
+                    bordercolor=c["border"], padding=(6, 4))
+        s.map("TCombobox", fieldbackground=[("readonly", c["card2"])],
+              foreground=[("readonly", c["text"])])
+        s.configure("TEntry", fieldbackground=c["card2"], foreground=c["text"],
+                    bordercolor=c["border"], insertcolor=c["text"], padding=(6, 4))
+        s.configure("TCheckbutton", background=c["bg"], foreground=c["text"],
                     font=("Microsoft YaHei UI", 10))
-        s.map("TCheckbutton", background=[("active", BG)])
-        s.configure("Treeview", background=CARD, fieldbackground=CARD,
-                    foreground=TEXT, bordercolor=BORDER, rowheight=28,
+        s.map("TCheckbutton", background=[("active", c["bg"])])
+        s.configure("Treeview", background=c["card"], fieldbackground=c["card"],
+                    foreground=c["text"], bordercolor=c["border"], rowheight=28,
                     font=("Microsoft YaHei UI", 10))
-        s.configure("Treeview.Heading", background=CARD2, foreground=MUTED,
-                    bordercolor=BORDER, font=("Microsoft YaHei UI", 10, "bold"),
-                    padding=(8, 6))
-        s.map("Treeview", background=[("selected", "#1d3a5f")],
-              foreground=[("selected", TEXT)])
-        s.configure("Vertical.TScrollbar", background=CARD2,
-                    troughcolor=BG, bordercolor=BG, arrowcolor=MUTED)
+        s.configure("Treeview.Heading", background=c["card2"],
+                    foreground=c["muted"], bordercolor=c["border"],
+                    font=("Microsoft YaHei UI", 10, "bold"), padding=(8, 6))
+        s.map("Treeview", background=[("selected", c["selected"])],
+              foreground=[("selected", c["text"])])
+        s.configure("Vertical.TScrollbar", background=c["card2"],
+                    troughcolor=c["bg"], bordercolor=c["bg"],
+                    arrowcolor=c["muted"])
+
+    def _configure_tags(self):
+        c = self.colors
+        self.tree.tag_configure("res", foreground=c["green"])
+        self.tree.tag_configure("dc", foreground=c["muted"])
+        self.tree.tag_configure("lat_fast", foreground=c["green"])
+        self.tree.tag_configure("lat_mid", foreground=c["amber"])
+        self.tree.tag_configure("lat_slow", foreground=c["red"])
+        self.tree.tag_configure("us_res", background=c["us_bg"],
+                                font=("Microsoft YaHei UI", 10, "bold"))
+
+    def toggle_theme(self):
+        self.theme = "light" if self.theme == "dark" else "dark"
+        self.colors = THEMES[self.theme]
+        self.root.configure(bg=self.colors["bg"])
+        self._style()
+        self._configure_tags()
+        self.theme_btn.configure(
+            text="深色" if self.theme == "light" else "浅色")
+        # KPI 数字颜色随主题刷新
+        for key, color_key in (("success", "accent"), ("residential", "green"),
+                               ("datacenter", "amber"), ("us", "purple")):
+            if key in getattr(self, "kpi_labels", {}):
+                self.kpi_labels[key].configure(foreground=self.colors[color_key])
 
     # ---------- 界面 ----------
     def _build(self):
@@ -253,6 +311,8 @@ class App:
         self.refresh_btn = ttk.Button(head, text="刷新数据", style="Accent.TButton",
                                       command=self.refresh)
         self.refresh_btn.pack(side="right")
+        self.theme_btn = ttk.Button(head, text="浅色", command=self.toggle_theme)
+        self.theme_btn.pack(side="right", padx=(0, 8))
 
         self.status_var = tk.StringVar(value="正在拉取数据…")
         self.status_lbl = ttk.Label(self.root, textvariable=self.status_var,
@@ -262,6 +322,7 @@ class App:
         kpis = ttk.Frame(self.root)
         kpis.pack(fill="x", **pad)
         self.kpi_vars = {}
+        self.kpi_labels = {}
         for i, (key, label, color) in enumerate([
                 ("success", "筛选成功", ACCENT), ("residential", "住宅 IP", GREEN),
                 ("datacenter", "机房 IP", AMBER), ("us", "美国住宅", PURPLE)]):
@@ -273,6 +334,7 @@ class App:
             self.kpi_vars[key] = var
             lbl = ttk.Label(card, textvariable=var, style="KpiNum.TLabel")
             lbl.configure(foreground=color)
+            self.kpi_labels[key] = lbl
             lbl.pack(anchor="w")
 
         bar = ttk.Frame(self.root)
@@ -307,8 +369,7 @@ class App:
                                   ("latency", "延迟", 90), ("exit", "出口 IP", 140)]:
             self.tree.heading(col, text=title)
             self.tree.column(col, width=width, anchor="w")
-        self.tree.tag_configure("res", foreground=GREEN)
-        self.tree.tag_configure("dc", foreground=MUTED)
+        self._configure_tags()
         scroll = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=scroll.set)
         self.tree.pack(side="left", fill="both", expand=True)
@@ -346,18 +407,18 @@ class App:
         self.refresh_btn.configure(state="normal", text="刷新数据")
         if exc is not None:
             self.status_var.set(f"拉取失败：{exc}（检查网络后点刷新）")
-            self.status_lbl.configure(foreground=RED)
+            self.status_lbl.configure(foreground=self.colors["red"])
             return
         self.data = data
         self.nodes = data.get("nodes") or []
         info = summarize(data)
         gen = parse_generated_at(info["generated_at"])
-        label, color = freshness(gen)
+        label, color_key = freshness(gen)
         cst = (gen + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S") if gen else "—"
         self.status_var.set(
             f"{label} · {pool_age_text(gen)}刷新 · 北京时间 {cst} · "
             f"覆盖 {info['countries']} 国 · 导出 {info['exported']} 行")
-        self.status_lbl.configure(foreground=color)
+        self.status_lbl.configure(foreground=self.colors[color_key])
         self.kpi_vars["success"].set(str(info["success"]))
         self.kpi_vars["residential"].set(str(info["residential"]))
         self.kpi_vars["datacenter"].set(str(info["datacenter"]))
@@ -384,7 +445,8 @@ class App:
                 "住宅" if res else "机房",
                 f"{lat} ms" if lat else "—",
                 n.get("exit_ip") or "—",
-            ), tags=("res" if res else "dc",))
+            ), tags=(("res" if res else "dc"), latency_tag(lat)) +
+                   (("us_res",) if code == "US" and res else ()))
         self.count_var.set(f"显示 {len(rows)} / {len(self.nodes)} 个节点")
 
     def copy_selected(self):
