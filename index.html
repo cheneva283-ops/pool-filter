@@ -82,15 +82,6 @@
   .meta dd small{color:var(--muted); font-weight:400}
 
   /* ---------- actions ---------- */
-  .subbox{
-    display:flex; gap:10px; margin-top:16px; padding:12px;
-    background:rgba(11,15,23,.55); border:1px solid var(--line); border-radius:12px;
-  }
-  .suburl{
-    flex:1; min-width:0; align-self:center; color:var(--muted); font-size:13px;
-    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  }
   button,.btn{
     appearance:none; border:1px solid var(--line2); cursor:pointer;
     background:#1a2740; color:var(--text); border-radius:10px;
@@ -100,8 +91,6 @@
   }
   button:hover,.btn:hover{background:#223354; text-decoration:none}
   button:active{transform:translateY(1px)}
-  button.primary{background:linear-gradient(180deg,#1f9d74,#177a5b); border-color:#27b386; color:#fff}
-  button.primary:hover{background:linear-gradient(180deg,#24b082,#1b8766)}
   button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
   .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
 
@@ -183,9 +172,6 @@
     .card{padding:15px}
     .meta{grid-template-columns:1fr 1fr; gap:9px 12px}
     .country{grid-template-columns:96px 1fr 66px; gap:9px}
-    .subbox{flex-direction:column}
-    .suburl{white-space:normal; overflow-wrap:anywhere}
-    .subbox button{justify-content:center}
     input[type="search"]{min-width:0; flex:1}
     .fresh{white-space:normal}
     .tablewrap{margin:8px -15px -4px; padding:0 15px}
@@ -236,7 +222,7 @@
     <div class="card kpi violet">
       <div class="label">🇺🇸 美国住宅</div>
       <div class="value skeleton" id="kUs">--</div>
-      <div class="note" id="kUsNote">已导出到订阅</div>
+      <div class="note" id="kUsNote">已入选本轮导出</div>
     </div>
   </section>
 
@@ -252,15 +238,11 @@
         <div><dt>候选检测</dt><dd id="mChecked">--</dd></div>
         <div><dt>首测成功 / 复测淘汰</dt><dd id="mRetest">--</dd></div>
         <div><dt>入选导出节点</dt><dd id="mChosen">--</dd></div>
-        <div><dt>订阅导出行</dt><dd id="mExported">--</dd></div>
+        <div><dt>导出节点行</dt><dd id="mExported">--</dd></div>
         <div><dt>覆盖国家</dt><dd id="mCountries">--</dd></div>
         <div><dt>ip-api 复核 / 降级机房</dt><dd id="mIpApi">--</dd></div>
       </dl>
 
-      <div class="subbox">
-        <span class="suburl" id="subUrl">https://cheneva283-ops.github.io/pool-filter/nodes.txt</span>
-        <button type="button" class="primary" id="copyBtn">📋 复制订阅链接</button>
-      </div>
       <div class="actions">
         <a class="btn" href="https://t.me/pool_filter_watch" target="_blank" rel="noopener">✈️ Telegram 监测群</a>
         <a class="btn" href="https://github.com/cheneva283-ops/pool-filter" target="_blank" rel="noopener">🐙 GitHub 仓库</a>
@@ -304,7 +286,7 @@
 
   <footer>
     ⚠️ 请谨慎使用：本池筛选的是免费志愿者节点，住宅属性为估算，稳定性与纯净度都不保证，
-    不能完全替代付费机场或自建线路；重要账号请勿依赖，节点随时可能失效，用之前先刷新订阅。
+    不能完全替代付费机场或自建线路；重要账号请勿依赖，节点随时可能失效，用之前先确认池子新鲜。
     数据来源：<a href="https://cheneva283-ops.github.io/pool-filter/data.json">data.json</a>，页面每 5 分钟自动重新拉取。
   </footer>
 </div>
@@ -316,7 +298,6 @@
   "use strict";
 
   var DATA_URL = "https://cheneva283-ops.github.io/pool-filter/data.json";
-  var SUB_URL = "https://cheneva283-ops.github.io/pool-filter/nodes.txt";
   var AUTO_REFRESH_MS = 5 * 60 * 1000;
 
   var COUNTRY_CN = {
@@ -436,7 +417,7 @@
     $("kDatacenter").textContent = num(stats.datacenter_est, nodes.length - residential.length);
     $("kUs").textContent = usResidential;
     $("kUsNote").textContent = usResidential > 0
-      ? "已导出到订阅，刷新即可用"
+      ? "已入选本轮导出"
       : (usTotal > 0 ? "本轮美国只有机房节点" : "本轮无美国节点，等下一轮");
 
     $("mTimeCst").textContent = state.generatedAt ? fmtInZone(state.generatedAt, "Asia/Shanghai") : "--";
@@ -580,22 +561,6 @@
       });
   }
 
-  $("copyBtn").addEventListener("click", function () {
-    function done() { toast("订阅链接已复制 ✅"); }
-    function fallback() {
-      var ta = document.createElement("textarea");
-      ta.value = SUB_URL;
-      ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); done(); }
-      catch (e) { toast("复制失败，请长按链接手动复制"); }
-      document.body.removeChild(ta);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(SUB_URL).then(done, fallback);
-    } else fallback();
-  });
   $("refreshBtn").addEventListener("click", function () {
     toast("正在刷新数据…");
     load().then(function () { toast("数据已更新 🔄"); });
