@@ -41,6 +41,12 @@ RED = "#f87171"
 PURPLE = "#a78bfa"
 
 
+def resource_path(name):
+    """资源文件路径：PyInstaller 单文件运行时在 sys._MEIPASS，源码运行时在脚本旁。"""
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, name)
+
+
 def fetch_data(url=DATA_URL, timeout=20):
     """拉取 data.json（带时间戳防缓存），返回 dict。"""
     sep = "&" if "?" in url else "?"
@@ -152,6 +158,7 @@ class App:
         self.nodes = []
         self._queue = queue.Queue()
         root.title("pool-filter · 节点池状态")
+        self._set_icon()
         root.geometry("980x680")
         root.minsize(820, 560)
         root.configure(bg=BG)
@@ -159,6 +166,23 @@ class App:
         self._build()
         self.root.after(100, self._poll_queue)
         self.refresh()
+
+    def _set_icon(self):
+        """窗口图标：Windows 用 logo.ico，跨平台再用 logo.png 兜底；缺失不报错。"""
+        ico = resource_path("logo.ico")
+        if os.path.exists(ico):
+            try:
+                self.root.iconbitmap(ico)
+                return
+            except Exception:
+                pass  # 非 Windows 平台 iconbitmap 不认 .ico，走 png 兜底
+        png = resource_path("logo.png")
+        if os.path.exists(png):
+            try:
+                self._icon_image = self.tk.PhotoImage(file=png)
+                self.root.iconphoto(True, self._icon_image)
+            except Exception:
+                pass
 
     def _poll_queue(self):
         try:
