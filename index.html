@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="pool-filter 节点池实时状态：刷新时间、住宅/机房节点、国家分布与住宅节点列表。">
+<title>pool-filter · 节点池状态</title>
+<style>
+  :root{
+    --bg:#0b0f17; --bg2:#0e1420; --card:#121a29; --card2:#162034;
+    --line:#22304a; --line2:#2c3f60;
+    --text:#e8eef8; --muted:#94a5bf; --faint:#647691;
+    --green:#34d399; --green-dim:rgba(52,211,153,.14);
+    --amber:#fbbf24; --amber-dim:rgba(251,191,36,.14);
+    --red:#fb7185; --red-dim:rgba(251,113,133,.14);
+    --blue:#60a5fa; --blue-dim:rgba(96,165,250,.14);
+    --violet:#a78bfa;
+    --radius:16px;
+    --shadow:0 18px 44px rgba(0,0,0,.38);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--text);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 480px at 85% -10%, rgba(96,165,250,.16), transparent 60%),
+      radial-gradient(760px 420px at -10% 0%, rgba(52,211,153,.11), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+    min-height:100vh;
+  }
+  a{color:var(--blue); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px; margin:0 auto; padding:28px 18px 56px}
+
+  /* ---------- header ---------- */
+  header{display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; justify-content:space-between; margin-bottom:20px}
+  .brand{display:flex; gap:14px; align-items:center; min-width:0}
+  .logo{
+    width:52px; height:52px; flex:0 0 auto; border-radius:15px; display:grid; place-items:center;
+    font-size:26px; background:linear-gradient(145deg,#1d3a5f,#123326);
+    border:1px solid var(--line2); box-shadow:var(--shadow);
+  }
+  h1{margin:0; font-size:clamp(24px,4.5vw,34px); letter-spacing:.2px; line-height:1.15}
+  h1 .accent{color:var(--green)}
+  .subtitle{color:var(--muted); margin-top:4px; font-size:14px}
+  .fresh{
+    display:flex; align-items:center; gap:10px; padding:10px 14px;
+    background:rgba(18,26,41,.82); border:1px solid var(--line); border-radius:999px;
+    font-size:13.5px; color:var(--muted); white-space:nowrap;
+  }
+  .dot{width:10px; height:10px; border-radius:50%; background:var(--faint); flex:0 0 auto}
+  .dot.ok{background:var(--green); box-shadow:0 0 0 0 rgba(52,211,153,.55); animation:pulse 2.2s infinite}
+  .dot.warn{background:var(--amber)}
+  .dot.stale{background:var(--red)}
+  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(52,211,153,0)} 100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  .fresh b{color:var(--text); font-weight:600}
+
+  /* ---------- cards / layout ---------- */
+  .grid{display:grid; gap:14px}
+  .kpis{grid-template-columns:repeat(4,1fr); margin-bottom:14px}
+  .card{
+    background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px; box-shadow:var(--shadow);
+  }
+  .kpi .label{color:var(--muted); font-size:13px; display:flex; align-items:center; gap:7px}
+  .kpi .value{font-size:clamp(30px,5vw,42px); font-weight:750; line-height:1.1; margin:6px 0 2px; font-variant-numeric:tabular-nums}
+  .kpi .note{color:var(--faint); font-size:12.5px}
+  .kpi.green .value{color:var(--green)} .kpi.blue .value{color:var(--blue)}
+  .kpi.amber .value{color:var(--amber)} .kpi.violet .value{color:var(--violet)}
+  .cols{grid-template-columns:1.05fr .95fr; align-items:start}
+  h2{margin:0 0 4px; font-size:17px}
+  .hint{color:var(--faint); font-size:12.5px; margin-bottom:14px}
+
+  /* ---------- meta rows ---------- */
+  .meta{display:grid; grid-template-columns:1fr 1fr; gap:10px 18px}
+  .meta div{min-width:0}
+  .meta dt{color:var(--faint); font-size:12px}
+  .meta dd{margin:1px 0 0; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+  .meta dd small{color:var(--muted); font-weight:400}
+
+  /* ---------- actions ---------- */
+  .subbox{
+    display:flex; gap:10px; margin-top:16px; padding:12px;
+    background:rgba(11,15,23,.55); border:1px solid var(--line); border-radius:12px;
+  }
+  .suburl{
+    flex:1; min-width:0; align-self:center; color:var(--muted); font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  button,.btn{
+    appearance:none; border:1px solid var(--line2); cursor:pointer;
+    background:#1a2740; color:var(--text); border-radius:10px;
+    padding:9px 15px; font:inherit; font-size:14px; font-weight:600;
+    display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+    transition:background .15s,border-color .15s,transform .05s;
+  }
+  button:hover,.btn:hover{background:#223354; text-decoration:none}
+  button:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(180deg,#1f9d74,#177a5b); border-color:#27b386; color:#fff}
+  button.primary:hover{background:linear-gradient(180deg,#24b082,#1b8766)}
+  button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+  .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
+
+  /* ---------- country bars ---------- */
+  .country{display:grid; grid-template-columns:118px 1fr 76px; gap:12px; align-items:center; padding:7px 0}
+  .country + .country{border-top:1px dashed rgba(34,48,74,.65)}
+  .country .name{font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .country .name small{color:var(--faint); font-weight:400}
+  .bar{height:12px; border-radius:999px; background:rgba(100,118,145,.22); overflow:hidden; display:flex}
+  .bar .res{background:linear-gradient(90deg,#1f9d74,var(--green)); height:100%}
+  .bar .dc{background:rgba(148,165,191,.55); height:100%}
+  .country .count{text-align:right; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .country .count b{color:var(--green); font-weight:650}
+  .legend{display:flex; gap:18px; color:var(--muted); font-size:12.5px; margin-top:12px}
+  .legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+  .legend .r{background:var(--green)} .legend .d{background:rgba(148,165,191,.7)}
+
+  /* ---------- node list ---------- */
+  .listcard{margin-top:14px}
+  .listhead{display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between}
+  .tools{display:flex; gap:10px; flex-wrap:wrap}
+  input[type="search"]{
+    background:rgba(11,15,23,.55); border:1px solid var(--line); color:var(--text);
+    border-radius:10px; padding:9px 13px; font:inherit; font-size:14px; min-width:190px;
+  }
+  input[type="search"]::placeholder{color:var(--faint)}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 6px}
+  .chip{
+    padding:5px 12px; border-radius:999px; font-size:13px; font-weight:550;
+    background:rgba(100,118,145,.14); border:1px solid var(--line); color:var(--muted);
+  }
+  .chip:hover{background:rgba(100,118,145,.25)}
+  .chip[aria-pressed="true"]{background:var(--green-dim); border-color:rgba(52,211,153,.55); color:var(--green)}
+  .tablewrap{overflow-x:auto; margin:8px -18px -6px; padding:0 18px}
+  table{width:100%; border-collapse:collapse; min-width:560px}
+  th,td{text-align:left; padding:11px 10px; border-bottom:1px solid rgba(34,48,74,.7); vertical-align:middle}
+  th{color:var(--faint); font-size:12px; font-weight:600; letter-spacing:.04em; white-space:nowrap}
+  tbody tr:hover{background:rgba(96,165,250,.05)}
+  td.country-cell{font-weight:650; white-space:nowrap}
+  td.country-cell small{color:var(--faint); font-weight:400}
+  td.org{color:var(--muted)}
+  .latency{
+    display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:650;
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .latency.fast{background:var(--green-dim); color:var(--green)}
+  .latency.mid{background:var(--amber-dim); color:var(--amber)}
+  .latency.slow{background:var(--red-dim); color:var(--red)}
+  .empty{color:var(--muted); text-align:center; padding:34px 12px}
+
+  /* ---------- states / footer ---------- */
+  .banner{
+    display:none; margin-bottom:14px; padding:14px 16px; border-radius:var(--radius);
+    background:var(--red-dim); border:1px solid rgba(251,113,133,.45); color:#fecdd3;
+  }
+  .banner.show{display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between}
+  .skeleton{color:transparent !important; position:relative; overflow:hidden}
+  .skeleton::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(100deg,transparent 30%,rgba(148,165,191,.14) 50%,transparent 70%);
+    animation:shimmer 1.4s infinite;
+  }
+  @keyframes shimmer{from{transform:translateX(-100%)} to{transform:translateX(100%)}}
+  footer{color:var(--faint); font-size:12.5px; margin-top:22px; line-height:1.75}
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px);
+    background:#1c2a44; color:var(--text); border:1px solid var(--line2);
+    padding:10px 18px; border-radius:999px; font-size:14px; font-weight:600;
+    opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; box-shadow:var(--shadow); z-index:9;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (max-width:860px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .cols{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .wrap{padding:20px 13px 44px}
+    .card{padding:15px}
+    .meta{grid-template-columns:1fr 1fr; gap:9px 12px}
+    .country{grid-template-columns:96px 1fr 66px; gap:9px}
+    .subbox{flex-direction:column}
+    .suburl{white-space:normal; overflow-wrap:anywhere}
+    .subbox button{justify-content:center}
+    input[type="search"]{min-width:0; flex:1}
+    .fresh{white-space:normal}
+    .tablewrap{margin:8px -15px -4px; padding:0 15px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important; transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">📡</div>
+      <div>
+        <h1>pool<span class="accent">-</span>filter</h1>
+        <div class="subtitle">免费住宅节点池 · 实时状态</div>
+      </div>
+    </div>
+    <div class="fresh" role="status">
+      <span class="dot" id="freshDot"></span>
+      <span id="freshText">正在加载池子数据…</span>
+    </div>
+  </header>
+
+  <div class="banner" id="errorBanner">
+    <span>⚠️ 数据加载失败，可能是网络问题或池子正在刷新。</span>
+    <button type="button" id="retryBtn">重试</button>
+  </div>
+
+  <section class="grid kpis" aria-label="关键指标">
+    <div class="card kpi blue">
+      <div class="label">🎯 筛选成功</div>
+      <div class="value skeleton" id="kSuccess">--</div>
+      <div class="note" id="kSuccessNote">候选检测后存活</div>
+    </div>
+    <div class="card kpi green">
+      <div class="label">🏠 住宅 IP</div>
+      <div class="value skeleton" id="kResidential">--</div>
+      <div class="note">ip-api 复核估算</div>
+    </div>
+    <div class="card kpi amber">
+      <div class="label">🏢 机房 IP</div>
+      <div class="value skeleton" id="kDatacenter">--</div>
+      <div class="note">排序靠后，作备选</div>
+    </div>
+    <div class="card kpi violet">
+      <div class="label">🇺🇸 美国住宅</div>
+      <div class="value skeleton" id="kUs">--</div>
+      <div class="note" id="kUsNote">已导出到订阅</div>
+    </div>
+  </section>
+
+  <section class="grid cols">
+    <div class="card">
+      <h2>本轮刷新</h2>
+      <div class="hint">GitHub Actions 定时筛选，best-effort，不保证准时落地。</div>
+      <dl class="meta">
+        <div><dt>刷新时间（北京时间）</dt><dd id="mTimeCst">--</dd></div>
+        <div><dt>池龄</dt><dd id="mAge">--</dd></div>
+        <div><dt>刷新时间（UTC）</dt><dd id="mTimeUtc">--</dd></div>
+        <div><dt>本轮耗时</dt><dd id="mDuration">--</dd></div>
+        <div><dt>候选检测</dt><dd id="mChecked">--</dd></div>
+        <div><dt>首测成功 / 复测淘汰</dt><dd id="mRetest">--</dd></div>
+        <div><dt>入选导出节点</dt><dd id="mChosen">--</dd></div>
+        <div><dt>订阅导出行</dt><dd id="mExported">--</dd></div>
+        <div><dt>覆盖国家</dt><dd id="mCountries">--</dd></div>
+        <div><dt>ip-api 复核 / 降级机房</dt><dd id="mIpApi">--</dd></div>
+      </dl>
+
+      <div class="subbox">
+        <span class="suburl" id="subUrl">https://cheneva283-ops.github.io/pool-filter/nodes.txt</span>
+        <button type="button" class="primary" id="copyBtn">📋 复制订阅链接</button>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://t.me/pool_filter_watch" target="_blank" rel="noopener">✈️ Telegram 监测群</a>
+        <a class="btn" href="https://github.com/cheneva283-ops/pool-filter" target="_blank" rel="noopener">🐙 GitHub 仓库</a>
+        <button type="button" id="refreshBtn">🔄 刷新数据</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>国家分布</h2>
+      <div class="hint">按已导出节点统计，绿色为其中住宅节点。</div>
+      <div id="countryList"><div class="empty">加载中…</div></div>
+      <div class="legend">
+        <span><i class="r"></i>住宅</span>
+        <span><i class="d"></i>机房</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card listcard">
+    <div class="listhead">
+      <div>
+        <h2>住宅节点列表</h2>
+        <div class="hint" style="margin-bottom:0" id="listHint">按延迟从低到高排序。</div>
+      </div>
+      <div class="tools">
+        <input type="search" id="search" placeholder="搜索国家 / 城市 / 运营商" aria-label="搜索住宅节点">
+      </div>
+    </div>
+    <div class="chips" id="countryChips" aria-label="按国家筛选"></div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>国家</th><th>城市</th><th>运营商</th><th>延迟</th></tr>
+        </thead>
+        <tbody id="nodeRows">
+          <tr><td colspan="4" class="empty">加载中…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    ⚠️ 请谨慎使用：本池筛选的是免费志愿者节点，住宅属性为估算，稳定性与纯净度都不保证，
+    不能完全替代付费机场或自建线路；重要账号请勿依赖，节点随时可能失效，用之前先刷新订阅。
+    数据来源：<a href="https://cheneva283-ops.github.io/pool-filter/data.json">data.json</a>，页面每 5 分钟自动重新拉取。
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var DATA_URL = "https://cheneva283-ops.github.io/pool-filter/data.json";
+  var SUB_URL = "https://cheneva283-ops.github.io/pool-filter/nodes.txt";
+  var AUTO_REFRESH_MS = 5 * 60 * 1000;
+
+  var COUNTRY_CN = {
+    US:"美国", JP:"日本", KR:"韩国", CA:"加拿大", RU:"俄罗斯", FR:"法国",
+    VN:"越南", MY:"马来西亚", HR:"克罗地亚", TH:"泰国", TW:"台湾", HK:"香港",
+    SG:"新加坡", DE:"德国", GB:"英国", NL:"荷兰", AU:"澳大利亚", NZ:"新西兰",
+    IN:"印度", ID:"印度尼西亚", PH:"菲律宾", IT:"意大利", ES:"西班牙",
+    SE:"瑞典", NO:"挪威", FI:"芬兰", DK:"丹麦", PL:"波兰", CZ:"捷克",
+    AT:"奥地利", CH:"瑞士", BE:"比利时", IE:"爱尔兰", PT:"葡萄牙",
+    BR:"巴西", MX:"墨西哥", AR:"阿根廷", CL:"智利", ZA:"南非", TR:"土耳其",
+    UA:"乌克兰", RO:"罗马尼亚", BG:"保加利亚", HU:"匈牙利", GR:"希腊"
+  };
+
+  var state = { payload: null, generatedAt: null, countryFilter: "ALL", query: "" };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+  function num(v, fallback) {
+    var n = Number(v);
+    return isFinite(n) ? n : (fallback || 0);
+  }
+  function flag(code) {
+    if (!/^[A-Z]{2}$/.test(code || "")) return "🌐";
+    return String.fromCodePoint.apply(null, code.split("").map(function (c) {
+      return 0x1F1E6 + c.charCodeAt(0) - 65;
+    }));
+  }
+  function countryName(code) { return COUNTRY_CN[code] || code || "未知"; }
+
+  function orgName(node) {
+    var asn = node.asn;
+    if (asn && typeof asn === "object" && (asn.name || asn.org)) return asn.name || asn.org;
+    var org = String(node.org || "").replace(/^AS\d+\s*/i, "").trim();
+    // org 字段偶尔把运营商名重复多遍，折叠完全重复的尾巴
+    var half = Math.floor(org.length / 2);
+    for (var i = 4; i <= half; i++) {
+      var unit = org.slice(0, i).trim();
+      if (unit && org.replace(new RegExp(unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), "").trim() === "") {
+        return unit;
+      }
+    }
+    return org || "未知运营商";
+  }
+
+  function parseGeneratedAt(s) {
+    if (!s) return null;
+    var iso = String(s).trim().replace(" UTC", "Z").replace(" ", "T");
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function fmtInZone(date, timeZone) {
+    try {
+      return new Intl.DateTimeFormat("zh-CN", {
+        timeZone: timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      }).format(date).replace(/\//g, "-");
+    } catch (e) { return date.toISOString(); }
+  }
+  function ageText(ms) {
+    if (ms == null || !isFinite(ms)) return "--";
+    if (ms < 0) return "刚刚";
+    var sec = Math.floor(ms / 1000);
+    if (sec < 60) return sec + " 秒前";
+    var min = Math.floor(sec / 60);
+    if (min < 60) return min + " 分钟前";
+    var h = Math.floor(min / 60), m = min % 60;
+    if (h < 24) return h + " 小时" + (m ? " " + m + " 分钟" : "") + "前";
+    var d = Math.floor(h / 24);
+    return d + " 天 " + (h % 24) + " 小时前";
+  }
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  function renderFreshness() {
+    var dot = $("freshDot"), text = $("freshText");
+    if (!state.generatedAt) { text.textContent = "正在加载池子数据…"; return; }
+    var ageMs = Date.now() - state.generatedAt.getTime();
+    var cls = ageMs < 2 * 3600e3 ? "ok" : (ageMs < 4 * 3600e3 ? "warn" : "stale");
+    dot.className = "dot " + cls;
+    var label = cls === "ok" ? "池子新鲜" : (cls === "warn" ? "池子有点旧" : "池子已陈旧");
+    text.innerHTML = "<b>" + label + "</b> · " + esc(ageText(ageMs)) + "刷新";
+    $("mAge").textContent = ageText(ageMs).replace(/前$/, "");
+  }
+
+  function render(payload) {
+    var stats = payload.stats || {};
+    var nodes = Array.isArray(payload.nodes) ? payload.nodes : [];
+    var residential = nodes.filter(function (n) { return n.residential; });
+    var usResidential = residential.filter(function (n) {
+      return String(n.country || "").toUpperCase() === "US";
+    }).length;
+    var usTotal = nodes.filter(function (n) {
+      return String(n.country || "").toUpperCase() === "US";
+    }).length;
+
+    state.generatedAt = parseGeneratedAt(payload.generated_at);
+
+    ["kSuccess", "kResidential", "kDatacenter", "kUs"].forEach(function (id) {
+      $(id).classList.remove("skeleton");
+    });
+    $("kSuccess").textContent = num(stats.success, nodes.length);
+    var checked = num(stats.checked);
+    $("kSuccessNote").textContent = checked
+      ? "候选 " + checked + " 个 · 成功率 " + (num(stats.success) / checked * 100).toFixed(1) + "%"
+      : "候选检测后存活";
+    $("kResidential").textContent = num(stats.residential_est, residential.length);
+    $("kDatacenter").textContent = num(stats.datacenter_est, nodes.length - residential.length);
+    $("kUs").textContent = usResidential;
+    $("kUsNote").textContent = usResidential > 0
+      ? "已导出到订阅，刷新即可用"
+      : (usTotal > 0 ? "本轮美国只有机房节点" : "本轮无美国节点，等下一轮");
+
+    $("mTimeCst").textContent = state.generatedAt ? fmtInZone(state.generatedAt, "Asia/Shanghai") : "--";
+    $("mTimeUtc").innerHTML = state.generatedAt
+      ? esc(fmtInZone(state.generatedAt, "UTC")) + " <small>UTC</small>" : "--";
+    $("mDuration").textContent = stats.duration_s != null ? num(stats.duration_s) + " 秒" : "--";
+    $("mChecked").textContent = checked || "--";
+    $("mRetest").textContent = num(stats.first_success) + " / " + num(stats.retest_failed);
+    $("mChosen").innerHTML = nodes.length + " <small>个（住宅 " + residential.length + "）</small>";
+    $("mExported").textContent = num(stats.exported_nodes) + " 行";
+    $("mCountries").textContent = num(stats.countries, new Set(nodes.map(function (n) { return n.country; })).size) + " 个";
+    $("mIpApi").textContent = num(stats.ip_api_checked) + " / " + num(stats.ip_api_downgraded);
+
+    renderCountries(nodes);
+    renderChips(residential);
+    renderNodes(residential);
+    renderFreshness();
+  }
+
+  function renderCountries(nodes) {
+    var byCountry = {};
+    nodes.forEach(function (n) {
+      var code = String(n.country || "??").toUpperCase();
+      byCountry[code] = byCountry[code] || { total: 0, res: 0 };
+      byCountry[code].total++;
+      if (n.residential) byCountry[code].res++;
+    });
+    var rows = Object.keys(byCountry).map(function (code) {
+      return { code: code, total: byCountry[code].total, res: byCountry[code].res };
+    }).sort(function (a, b) { return b.total - a.total || b.res - a.res; });
+
+    if (!rows.length) { $("countryList").innerHTML = '<div class="empty">本轮没有导出节点</div>'; return; }
+    var max = rows[0].total;
+    $("countryList").innerHTML = rows.map(function (r) {
+      var resW = (r.res / max * 100).toFixed(1);
+      var dcW = ((r.total - r.res) / max * 100).toFixed(1);
+      return '<div class="country">' +
+        '<div class="name">' + flag(r.code) + " " + esc(countryName(r.code)) +
+          ' <small>' + esc(r.code) + "</small></div>" +
+        '<div class="bar" role="img" aria-label="' + esc(countryName(r.code)) +
+          " 共 " + r.total + " 个，住宅 " + r.res + ' 个">' +
+          '<div class="res" style="width:' + resW + '%"></div>' +
+          '<div class="dc" style="width:' + dcW + '%"></div></div>' +
+        '<div class="count"><b>' + r.res + "</b> / " + r.total + "</div></div>";
+    }).join("");
+  }
+
+  function renderChips(residential) {
+    var counts = {};
+    residential.forEach(function (n) {
+      var code = String(n.country || "??").toUpperCase();
+      counts[code] = (counts[code] || 0) + 1;
+    });
+    var codes = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+    if (state.countryFilter !== "ALL" && !counts[state.countryFilter]) state.countryFilter = "ALL";
+    var html = '<button type="button" class="chip" data-country="ALL" aria-pressed="' +
+      (state.countryFilter === "ALL") + '">全部 ' + residential.length + "</button>";
+    html += codes.map(function (code) {
+      return '<button type="button" class="chip" data-country="' + esc(code) +
+        '" aria-pressed="' + (state.countryFilter === code) + '">' +
+        flag(code) + " " + esc(countryName(code)) + " " + counts[code] + "</button>";
+    }).join("");
+    $("countryChips").innerHTML = html;
+    Array.prototype.forEach.call($("countryChips").querySelectorAll(".chip"), function (chip) {
+      chip.addEventListener("click", function () {
+        state.countryFilter = chip.getAttribute("data-country");
+        renderChips(residential);
+        renderNodes(residential);
+      });
+    });
+  }
+
+  function latencyBadge(ms) {
+    if (ms == null || !isFinite(Number(ms))) return '<span class="latency mid">--</span>';
+    var v = Math.round(Number(ms));
+    var cls = v < 1500 ? "fast" : (v < 3000 ? "mid" : "slow");
+    return '<span class="latency ' + cls + '">' + v + " ms</span>";
+  }
+
+  function renderNodes(residential) {
+    var q = state.query.trim().toLowerCase();
+    var rows = residential.filter(function (n) {
+      var code = String(n.country || "").toUpperCase();
+      if (state.countryFilter !== "ALL" && code !== state.countryFilter) return false;
+      if (!q) return true;
+      var hay = [code, countryName(code), n.city || "", orgName(n), n.org || ""]
+        .join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    }).sort(function (a, b) {
+      return num(a.latency_ms, 1e9) - num(b.latency_ms, 1e9);
+    });
+
+    $("listHint").textContent = "共 " + residential.length + " 个住宅节点" +
+      (rows.length !== residential.length ? "，当前显示 " + rows.length + " 个" : "") +
+      "，按延迟从低到高排序。";
+
+    if (!rows.length) {
+      $("nodeRows").innerHTML = '<tr><td colspan="4" class="empty">' +
+        (residential.length ? "没有匹配的住宅节点，换个筛选试试。" : "本轮没有住宅节点，等下一轮刷新。") +
+        "</td></tr>";
+      return;
+    }
+    $("nodeRows").innerHTML = rows.map(function (n) {
+      var code = String(n.country || "??").toUpperCase();
+      return "<tr>" +
+        '<td class="country-cell">' + flag(code) + " " + esc(countryName(code)) +
+          " <small>" + esc(code) + "</small></td>" +
+        "<td>" + esc(n.city || "—") + "</td>" +
+        '<td class="org">' + esc(orgName(n)) + "</td>" +
+        "<td>" + latencyBadge(n.latency_ms) + "</td></tr>";
+    }).join("");
+  }
+
+  function fetchJson(url) {
+    return fetch(url, { cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    });
+  }
+
+  function load() {
+    $("errorBanner").classList.remove("show");
+    // 主地址按约定拉线上 data.json；同目录部署/本地预览时回退相对路径
+    return fetchJson(DATA_URL + "?t=" + Date.now())
+      .catch(function () { return fetchJson("./data.json?t=" + Date.now()); })
+      .then(function (payload) {
+        state.payload = payload;
+        render(payload);
+      })
+      .catch(function () {
+        $("errorBanner").classList.add("show");
+        if (!state.payload) {
+          $("freshText").textContent = "数据加载失败";
+          ["kSuccess", "kResidential", "kDatacenter", "kUs"].forEach(function (id) {
+            $(id).classList.remove("skeleton");
+            $(id).textContent = "--";
+          });
+          $("countryList").innerHTML = '<div class="empty">暂时拿不到数据</div>';
+          $("nodeRows").innerHTML = '<tr><td colspan="4" class="empty">暂时拿不到数据，点重试看看。</td></tr>';
+        }
+      });
+  }
+
+  $("copyBtn").addEventListener("click", function () {
+    function done() { toast("订阅链接已复制 ✅"); }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = SUB_URL;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { toast("复制失败，请长按链接手动复制"); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(SUB_URL).then(done, fallback);
+    } else fallback();
+  });
+  $("refreshBtn").addEventListener("click", function () {
+    toast("正在刷新数据…");
+    load().then(function () { toast("数据已更新 🔄"); });
+  });
+  $("retryBtn").addEventListener("click", load);
+  $("search").addEventListener("input", function (e) {
+    state.query = e.target.value;
+    if (state.payload) {
+      renderNodes((state.payload.nodes || []).filter(function (n) { return n.residential; }));
+    }
+  });
+
+  load();
+  setInterval(renderFreshness, 30 * 1000);
+  setInterval(load, AUTO_REFRESH_MS);
+})();
+</script>
+</body>
+</html>
