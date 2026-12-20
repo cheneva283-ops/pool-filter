@@ -64,3 +64,5 @@ jobs:
           name: pool-filter-ui-screenshot
           path: exe/ui-screenshot.png
           if-no-files-found: warn
+env: 
+  PYTHONUTF8: "1"
