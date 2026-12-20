@@ -9,11 +9,19 @@
 
 🌐 状态页：https://cheneva283-ops.github.io/pool-filter/ —— 网页查看当前池子状态、国家分布与住宅节点列表。
 
-## 小白三步上手
+## 小白上手：二选一
 
-1. **直接用现成池子**：把订阅地址 `https://cheneva283-ops.github.io/pool-filter/nodes.txt` 加进代理工具的订阅聚合，刷新后优先选「住宅」节点。
-2. **看状态**：打开状态页 https://cheneva283-ops.github.io/pool-filter/ ，确认池子新鲜、美国住宅是否在线。
-3. **想自己跑筛选器**：到 [Releases](https://github.com/cheneva283-ops/pool-filter/releases) 下载对应平台 zip（Windows/Linux 文件夹只在 Release zip 里，仓库根目录没有），解压后 Windows 双击 `run.bat`、Linux 运行 `./run.sh`；需先装 Python 3.10+（Windows 勾选 *Add python.exe to PATH*）。
+> 注意：`nodes.txt` 是节点行原料，不是能直接加进代理客户端的订阅；需要先经自己的订阅聚合/转换（例如 edgetunnel 自定义订阅）生成客户端订阅。别把 `nodes.txt` 直接加进 Shadowrocket 等客户端，没用。
+
+### 方式一：自建（推荐，自动刷新）
+
+1. **Fork 本仓库**到自己的 GitHub 账号。
+2. **启用 Actions**：进自己仓库的 Actions 页启用 workflow，手动 Run 一次 `SSTP Pool`（首次运行会生成 `gh-pages` 分支）。
+3. **开 Pages**：Settings → Pages，Source 选 `gh-pages` 分支根目录。之后你的状态页是 `https://<用户>.github.io/pool-filter/`，节点原料是同目录下的 `nodes.txt`——把它喂给自己的聚合/转换工具生成订阅，再加进客户端，优先选「住宅」节点。之后每 3 小时左右自动刷新（GitHub 定时可能延迟，见下）。
+
+### 方式二：下载 Release zip 本地运行
+
+到 [Releases](https://github.com/cheneva283-ops/pool-filter/releases) 下载对应平台 zip（Windows/Linux 文件夹只在 Release zip 里，仓库根目录没有），解压后 Windows 双击 `run.bat`、Linux 运行 `./run.sh`，结果看 `output/`；需先装 Python 3.10+（Windows 勾选 *Add python.exe to PATH*）。
 
 想改参数（每国节点数、并发等）编辑 `config.json` 的数字即可。
 
@@ -58,7 +66,7 @@ pool-filter/
 
 `.github/workflows/sstp-pool.yml` 定时运行 SSTP 主池筛选：cron 为 UTC `17 */3 * * *`、`47 */3 * * *`、`7 1/3 * * *` 三个错峰槽位（北京时间每 3 小时左右一轮），也可手动触发；池子不足 2 小时新时定时轮会自动跳过，避免重复刷。注意：GitHub Actions 的 schedule 是官方明示的 best-effort，高负载时会延迟（实测可迟到 1–3 小时）甚至直接丢弃该轮，不保证准时、也不保证每一轮都落地；对刷新及时性有要求时，建议自托管运行或用外部定时器触发 workflow。
 
-产物发布到 `gh-pages` 分支根目录（`keep_files: true`）：`nodes.txt`（订阅）、`data.json`（数据）、`index.html`（状态页）。前置条件：仓库 Pages 来源为 `gh-pages` 分支。Fork 自建时把 `<用户>` 换成自己的用户名即可：`https://<用户>.github.io/pool-filter/nodes.txt`。
+产物发布到 `gh-pages` 分支根目录（`keep_files: true`）：`nodes.txt`（节点行原料，供聚合/转换，不是客户端订阅）、`data.json`（数据）、`index.html`（状态页）。前置条件：仓库 Pages 来源为 `gh-pages` 分支。Fork 自建时把 `<用户>` 换成自己的用户名：`https://<用户>.github.io/pool-filter/nodes.txt`，把它喂给自己的聚合/转换工具生成订阅，不要直接加进客户端。
 
 可选 Telegram 播报：在仓库 Settings → Secrets 存入 `TG_BOT_TOKEN` 与 `TG_CHAT_ID`（自己存，不要发给任何人），每轮刷新后自动播报到群。
 

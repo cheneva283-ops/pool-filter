@@ -9,11 +9,19 @@
 
 🌐 ステータスページ：https://cheneva283-ops.github.io/pool-filter/ —— 現在のプール状態、国別分布、住宅ノード一覧をブラウザで確認できます。
 
-## 初心者向け3ステップ
+## 初心者向け：2つの方法から選択
 
-1. **既製プールをそのまま使う**：購読URL `https://cheneva283-ops.github.io/pool-filter/nodes.txt` をプロキシクライアントの購読集約に追加し、更新後に「住宅」ノードを優先してください。
-2. **状態を確認**：ステータスページ https://cheneva283-ops.github.io/pool-filter/ を開き、プールが新しいか、米国住宅ノードがオンラインか確認してください。
-3. **自分でスクリーナーを実行**：[Releases](https://github.com/cheneva283-ops/pool-filter/releases) からプラットフォーム用 zip をダウンロード（Windows/Linux フォルダは Release zip の中だけにあり、リポジトリのルートにはありません）、解凍して Windows は `run.bat` をダブルクリック、Linux は `./run.sh` を実行。先に Python 3.10+ が必要です（Windows は *Add python.exe to PATH* にチェック）。
+> 注意：`nodes.txt` はノード行の原材料であり、プロキシクライアントに直接追加できる購読ではありません。まず自分の購読集約／変換（例：edgetunnel のカスタム購読）を通してクライアント用購読を生成する必要があります。`nodes.txt` を Shadowrocket などのクライアントに直接追加しても使えません。
+
+### 方法1：自前で構築（推奨、自動更新）
+
+1. **本リポジトリを Fork** して自分の GitHub アカウントにコピーします。
+2. **Actions を有効化**：自分のリポジトリの Actions ページで workflow を有効化し、`SSTP Pool` を手動で1回 Run します（初回実行で `gh-pages` ブランチが生成されます）。
+3. **Pages を有効化**：Settings → Pages で、ソースに `gh-pages` ブランチのルートを選択します。その後、あなたのステータスページは `https://<ユーザー>.github.io/pool-filter/`、ノード原材料は同ディレクトリの `nodes.txt` になります——それを自分の集約／変換ツールに入れて購読を生成し、クライアントに追加して「住宅」ノードを優先してください。以後は約3時間ごとに自動更新されます（GitHub の定時実行は遅延する場合があります、下記参照）。
+
+### 方法2：Release zip をダウンロードしてローカル実行
+
+[Releases](https://github.com/cheneva283-ops/pool-filter/releases) からプラットフォーム用 zip をダウンロード（Windows/Linux フォルダは Release zip の中だけにあり、リポジトリのルートにはありません）、解凍して Windows は `run.bat` をダブルクリック、Linux は `./run.sh` を実行し、結果は `output/` を確認。先に Python 3.10+ が必要です（Windows は *Add python.exe to PATH* にチェック）。
 
 パラメータ（国ごとのノード数、並行数など）を変えたい場合は `config.json` の数値を編集するだけです。
 
@@ -58,7 +66,7 @@ pool-filter/
 
 `.github/workflows/sstp-pool.yml` が SSTP メインプール選別を定時実行します。cron は UTC `17 */3 * * *`、`47 */3 * * *`、`7 1/3 * * *` の3つのずらしスロット（約3時間に1回）で、手動トリガーも可能です。プールが2時間未満の新しさの場合、定時実行は自動でスキップされ、無駄な再実行を避けます。注意：GitHub Actions の schedule は公式に best-effort と明示されており、高負荷時は遅延（実測1〜3時間遅れ）したり、その回が丸ごと破棄されたりします。定時性も毎回の実行も保証されません。更新の即時性が重要な場合は、セルフホストするか外部タイマーで workflow をトリガーしてください。
 
-成果物は `gh-pages` ブランチのルートへ公開されます（`keep_files: true`）：`nodes.txt`（購読）、`data.json`（データ）、`index.html`（ステータスページ）。前提条件：リポジトリの Pages ソースが `gh-pages` ブランチであること。自分の fork では `<ユーザー>` を自分のユーザー名に置き換えてください：`https://<ユーザー>.github.io/pool-filter/nodes.txt`。
+成果物は `gh-pages` ブランチのルートへ公開されます（`keep_files: true`）：`nodes.txt`（ノード行の原材料、集約／変換用でクライアント購読ではありません）、`data.json`（データ）、`index.html`（ステータスページ）。前提条件：リポジトリの Pages ソースが `gh-pages` ブランチであること。自分の fork では `<ユーザー>` を自分のユーザー名に置き換えてください：`https://<ユーザー>.github.io/pool-filter/nodes.txt`。それを自分の集約／変換ツールに入れて購読を生成し、クライアントに直接追加しないでください。
 
 任意の Telegram ブロードキャスト：リポジトリ Settings → Secrets に `TG_BOT_TOKEN` と `TG_CHAT_ID` を自分で保存すれば（誰にも送らないこと）、更新ごとに自動でグループへ通知されます。
 

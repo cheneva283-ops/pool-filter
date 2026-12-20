@@ -9,11 +9,19 @@
 
 🌐 상태 페이지: https://cheneva283-ops.github.io/pool-filter/ —— 현재 풀 상태, 국가별 분포, 주거 노드 목록을 브라우저에서 확인하세요.
 
-## 초보자 3단계 시작
+## 초보자 시작: 두 가지 방법 중 선택
 
-1. **기성 풀 바로 쓰기**: 구독 주소 `https://cheneva283-ops.github.io/pool-filter/nodes.txt`를 프록시 클라이언트의 구독 집계에 추가하고 새로고침한 뒤 「주거」 노드를 우선 선택하세요.
-2. **상태 확인**: 상태 페이지 https://cheneva283-ops.github.io/pool-filter/ 를 열어 풀이 신선한지, 미국 주거 노드가 온라인인지 확인하세요.
-3. **스크리너 직접 실행**: [Releases](https://github.com/cheneva283-ops/pool-filter/releases)에서 플랫폼용 zip 다운로드(Windows/Linux 폴더는 Release zip 안에만 있고 저장소 루트에는 없습니다). 압축 해제 후 Windows는 `run.bat` 더블클릭, Linux는 `./run.sh` 실행. 먼저 Python 3.10+가 필요합니다(Windows는 *Add python.exe to PATH* 체크).
+> 주의: `nodes.txt`는 노드 줄 원료이지 프록시 클라이언트에 바로 추가할 수 있는 구독이 아닙니다. 먼저 자신의 구독 집계/변환(예: edgetunnel 사용자 지정 구독)을 거쳐 클라이언트 구독을 만들어야 합니다. `nodes.txt`를 Shadowrocket 같은 클라이언트에 직접 추가해도 동작하지 않습니다.
+
+### 방법 1: 직접 구축(권장, 자동 새로고침)
+
+1. **이 저장소를 Fork**해 자기 GitHub 계정으로 가져옵니다.
+2. **Actions 활성화**: 자기 저장소의 Actions 페이지에서 workflow를 활성화하고 `SSTP Pool`을 수동으로 한 번 Run 합니다(첫 실행에서 `gh-pages` 브랜치가 생성됩니다).
+3. **Pages 활성화**: Settings → Pages에서 소스로 `gh-pages` 브랜치 루트를 선택합니다. 이후 상태 페이지는 `https://<사용자>.github.io/pool-filter/`, 노드 원료는 같은 디렉터리의 `nodes.txt`입니다——그것을 자신의 집계/변환 도구에 넣어 구독을 만든 뒤 클라이언트에 추가하고 「주거」 노드를 우선 선택하세요. 이후 약 3시간마다 자동 새로고침됩니다(GitHub 정기 실행은 지연될 수 있습니다, 아래 참조).
+
+### 방법 2: Release zip 다운로드해 로컬 실행
+
+[Releases](https://github.com/cheneva283-ops/pool-filter/releases)에서 플랫폼용 zip 다운로드(Windows/Linux 폴더는 Release zip 안에만 있고 저장소 루트에는 없습니다). 압축 해제 후 Windows는 `run.bat` 더블클릭, Linux는 `./run.sh` 실행, 결과는 `output/` 확인. 먼저 Python 3.10+가 필요합니다(Windows는 *Add python.exe to PATH* 체크).
 
 매개변수(국가별 노드 수, 동시성 등)를 바꾸려면 `config.json`의 숫자만 편집하면 됩니다.
 
@@ -58,7 +66,7 @@ pool-filter/
 
 `.github/workflows/sstp-pool.yml`이 SSTP 메인 풀 선별을 정기 실행합니다. cron은 UTC `17 */3 * * *`, `47 */3 * * *`, `7 1/3 * * *` 세 개의 엇갈린 슬롯(약 3시간에 한 번)이며 수동 트리거도 가능합니다. 풀이 2시간 미만으로 신선하면 정기 실행은 자동 건너뛰어 중복 실행을 피합니다. 주의: GitHub Actions schedule은 공식적으로 best-effort이며, 고부하 시 지연(실측 1~3시간 늦음)되거나 해당 회차가 통째로 버려질 수 있습니다. 정시성도 매회 실행도 보장되지 않습니다. 새로고침 적시성이 중요하면 자체 호스팅하거나 외부 타이머로 workflow를 트리거하세요.
 
-산출물은 `gh-pages` 브랜치 루트에 게시됩니다(`keep_files: true`): `nodes.txt`(구독), `data.json`(데이터), `index.html`(상태 페이지). 전제 조건: 저장소 Pages 소스가 `gh-pages` 브랜치일 것. 자기 fork에서는 `<사용자>`를 자기 사용자명으로 바꾸세요: `https://<사용자>.github.io/pool-filter/nodes.txt`.
+산출물은 `gh-pages` 브랜치 루트에 게시됩니다(`keep_files: true`): `nodes.txt`(노드 줄 원료, 집계/변환용이며 클라이언트 구독이 아님), `data.json`(데이터), `index.html`(상태 페이지). 전제 조건: 저장소 Pages 소스가 `gh-pages` 브랜치일 것. 자기 fork에서는 `<사용자>`를 자기 사용자명으로 바꾸세요: `https://<사용자>.github.io/pool-filter/nodes.txt`. 그것을 자신의 집계/변환 도구에 넣어 구독을 만들고, 클라이언트에 직접 추가하지 마세요.
 
 선택적 Telegram 브로드캐스트: 저장소 Settings → Secrets에 `TG_BOT_TOKEN`과 `TG_CHAT_ID`를 직접 저장하면(누구에게도 보내지 마세요) 새로고침마다 자동으로 그룹에 알림이 갑니다.
 

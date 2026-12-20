@@ -9,11 +9,19 @@
 
 🌐 Status page: https://cheneva283-ops.github.io/pool-filter/ — view current pool status, country distribution, and the residential node list in your browser.
 
-## Quick start in three steps
+## Quick start: pick one of two ways
 
-1. **Use the ready-made pool**: add the subscription URL `https://cheneva283-ops.github.io/pool-filter/nodes.txt` to your proxy client's subscription aggregation, refresh, and prefer nodes marked residential.
-2. **Check the status**: open the status page https://cheneva283-ops.github.io/pool-filter/ to confirm the pool is fresh and whether US residential nodes are online.
-3. **Run the screener yourself**: download the zip for your platform from [Releases](https://github.com/cheneva283-ops/pool-filter/releases) (the Windows/Linux folders exist only inside the Release zips, not in the repository root), unzip, then double-click `run.bat` on Windows or run `./run.sh` on Linux. Python 3.10+ is required first (tick *Add python.exe to PATH* on Windows).
+> Note: `nodes.txt` is raw node lines, not a subscription you can add straight into a proxy client. It first has to go through your own subscription aggregation/conversion (e.g. an edgetunnel custom subscription) to become a client subscription. Adding `nodes.txt` directly to Shadowrocket or similar clients does nothing.
+
+### Option 1: Self-host (recommended, auto-refreshing)
+
+1. **Fork this repository** to your own GitHub account.
+2. **Enable Actions**: in your fork, open the Actions tab, enable the workflow, and manually Run `SSTP Pool` once (the first run creates the `gh-pages` branch).
+3. **Enable Pages**: Settings → Pages, set the source to the root of the `gh-pages` branch. Your status page is then `https://<user>.github.io/pool-filter/`, and the raw node lines are `nodes.txt` in the same directory — feed that into your own aggregation/conversion tool to generate a subscription, add that to your client, and prefer nodes marked residential. It then refreshes roughly every 3 hours (GitHub scheduling may be delayed, see below).
+
+### Option 2: Download the Release zip and run locally
+
+Download the zip for your platform from [Releases](https://github.com/cheneva283-ops/pool-filter/releases) (the Windows/Linux folders exist only inside the Release zips, not in the repository root), unzip, then double-click `run.bat` on Windows or run `./run.sh` on Linux, and check `output/`. Python 3.10+ is required first (tick *Add python.exe to PATH* on Windows).
 
 To tweak parameters (nodes per country, concurrency, etc.), just edit the numbers in `config.json`.
 
@@ -58,7 +66,7 @@ Note: the `windows/` and `linux/` folders are not in the repository; they exist 
 
 `.github/workflows/sstp-pool.yml` runs the SSTP main pool screener on a schedule: three staggered UTC crons `17 */3 * * *`, `47 */3 * * *`, and `7 1/3 * * *` (roughly one round every 3 hours), and can also be triggered manually; scheduled rounds skip automatically if the pool is less than 2 hours old, avoiding redundant runs. Note: GitHub Actions schedule is officially best-effort — under high load it may be delayed (observed 1–3 hours late) or dropped entirely; neither punctuality nor every run landing is guaranteed. If refresh timeliness matters, self-host it or trigger the workflow with an external timer.
 
-Artifacts are published to the root of the `gh-pages` branch (`keep_files: true`): `nodes.txt` (subscription), `data.json` (data), `index.html` (status page). Prerequisite: the repository's Pages source is the `gh-pages` branch. For your own fork, replace `<user>` with your username: `https://<user>.github.io/pool-filter/nodes.txt`.
+Artifacts are published to the root of the `gh-pages` branch (`keep_files: true`): `nodes.txt` (raw node lines for aggregation/conversion, not a client subscription), `data.json` (data), `index.html` (status page). Prerequisite: the repository's Pages source is the `gh-pages` branch. For your own fork, replace `<user>` with your username: `https://<user>.github.io/pool-filter/nodes.txt` — feed it into your own aggregation/conversion tool to generate a subscription; do not add it directly to a client.
 
 Optional Telegram broadcast: store `TG_BOT_TOKEN` and `TG_CHAT_ID` in repository Settings → Secrets yourself (never send them to anyone), and each refresh will be broadcast to your group automatically.
 
