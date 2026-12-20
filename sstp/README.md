@@ -5,6 +5,8 @@
 
 自己写的 SSTP 住宅节点池：自动抓 VPN Gate 公开候选、实测出口、筛出住宅节点，导出给 edgetunnel 汇聚的 `nodes.txt`。Windows / Linux 都能跑，纯 Python 标准库，不用装任何包。
 
+📡 Telegram 监测群：https://t.me/pool_fliter_watch —— 每轮刷新播报（成功/住宅/机房/美国节点数等），进群即可实时看池子状态。
+
 ## 小白三步
 
 1. 装 Python 3.10+（Windows 勾选 Add to PATH）
