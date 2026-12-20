@@ -5,7 +5,9 @@
 > [!WARNING]
 > Use with caution. This tool screens free volunteer nodes; stability and purity are not guaranteed, and it cannot fully replace a paid proxy service or a self-hosted line. Do not rely on this pool for important accounts — nodes may die at any time, so refresh before use.
 
-📡 Telegram monitoring group: https://t.me/pool_filter_watch —— a broadcast after every refresh (success / residential / datacenter / US node counts, etc.); join to watch the pool status in real time.
+📡 Telegram monitoring group: https://t.me/pool_filter_watch
+
+🌐 状态页 / Status: https://cheneva283-ops.github.io/pool-filter/ —— a broadcast after every refresh (success / residential / datacenter / US node counts, etc.); join to watch the pool status in real time.
 
 ## Quick start in three steps
 
