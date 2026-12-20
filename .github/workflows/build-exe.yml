@@ -1,0 +1,66 @@
+name: Build Windows Exe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "exe/**"
+      - ".github/workflows/build-exe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Self-test data layer
+        working-directory: exe
+        run: python app.py --selftest
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pyinstaller
+      - name: Build exe
+        working-directory: exe
+        run: python -m PyInstaller --noconfirm --clean pool-filter.spec
+      - name: Smoke-test exe self-test mode
+        working-directory: exe
+        shell: pwsh
+        run: |
+          # windowed exe 无控制台，用 Start-Process 等退出码验证能启动
+          $p = Start-Process -FilePath "dist\pool-filter.exe" -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "exe self-test failed: $($p.ExitCode)" }
+          Write-Host "exe self-test OK"
+      - name: Screenshot GUI
+        working-directory: exe
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          # 启动 GUI，等数据拉取后截屏存 ui-screenshot.png 供人工验收
+          $p = Start-Process -FilePath "dist\pool-filter.exe" -PassThru
+          Start-Sleep -Seconds 8
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+          $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bmp.Save("$PWD\ui-screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $gfx.Dispose(); $bmp.Dispose()
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Write-Host "screenshot saved"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pool-filter-windows
+          path: exe/dist/pool-filter.exe
+          if-no-files-found: error
+      - name: Upload UI screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: pool-filter-ui-screenshot
+          path: exe/ui-screenshot.png
+          if-no-files-found: warn
