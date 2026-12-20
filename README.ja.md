@@ -1,19 +1,19 @@
-# unified-pool：スクリーナー + ノードプール一体型
+# pool-filter：スクリーナー + ノードプール一体型
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md)
 
 > [!WARNING]
 > 慎重に使用してください。本ツールが選別するのは無料のボランティアノードであり、安定性や純度は保証されず、有料プロキシサービスや自前回線の完全な代替にはなりません。重要なアカウントを本プールに依存しないでください。ノードはいつでも失効する可能性があるため、使用前に更新してください。
 
-📡 Telegram 監視グループ：https://t.me/pool_filter_watch
+📡 Telegram 監視グループ：https://t.me/pool_filter_watch —— 更新のたびに自動ブロードキャスト（成功／住宅／データセンター／米国ノード数など）。参加すればプールの状態をリアルタイムで確認できます。
 
-🌐 状态页 / Status: https://cheneva283-ops.github.io/pool-filter/ —— 更新のたびにブロードキャスト（成功／住宅／データセンター／米国ノード数など）。参加すればプールの状態をリアルタイムで確認できます。
+🌐 ステータスページ：https://cheneva283-ops.github.io/pool-filter/ —— 現在のプール状態、国別分布、住宅ノード一覧をブラウザで確認できます。
 
 ## 初心者向け3ステップ
 
-1. **Python 3.10+ をインストール**：Windows は [python.org](https://www.python.org/downloads/) からダウンロード（*Add python.exe to PATH* にチェック）。Linux は通常標準搭載、なければ `sudo apt install python3`。
-2. **ワンクリック実行**：Windows は `windows/` フォルダで `run.bat` をダブルクリック。Linux は `linux/` フォルダで `./run.sh` を実行。コード変更は不要です。
-3. **結果を確認**：同じフォルダの `output/` を開く——`mihomo.yaml` を Mihomo/Clash にインポート、`index.html` をダブルクリックでステータスページ、`proxyip.txt` が選別済み ProxyIP です。
+1. **既製プールをそのまま使う**：購読URL `https://cheneva283-ops.github.io/pool-filter/nodes.txt` をプロキシクライアントの購読集約に追加し、更新後に「住宅」ノードを優先してください。
+2. **状態を確認**：ステータスページ https://cheneva283-ops.github.io/pool-filter/ を開き、プールが新しいか、米国住宅ノードがオンラインか確認してください。
+3. **自分でスクリーナーを実行**：[Releases](https://github.com/cheneva283-ops/pool-filter/releases) からプラットフォーム用 zip をダウンロード（Windows/Linux フォルダは Release zip の中だけにあり、リポジトリのルートにはありません）、解凍して Windows は `run.bat` をダブルクリック、Linux は `./run.sh` を実行。先に Python 3.10+ が必要です（Windows は *Add python.exe to PATH* にチェック）。
 
 パラメータ（国ごとのノード数、並行数など）を変えたい場合は `config.json` の数値を編集するだけです。
 
@@ -21,45 +21,51 @@
 
 1つのリポジトリで「取得 → 実測 → 選別 → 公開」を完結：
 
-| 層 | 内容 |
+| 部分 | 内容 |
 |---|---|
-| 取得 | VPN Gate 公式中継表（OpenVPN 設定を解析、TCP のみ）+ ProxyIP 公開候補（`ProxyIP.US.CMLiussss.net`、`proxyip.leilaomi.cc.cd` の DNS レコードを解決、単一ソース失敗時は自動スキップ） |
-| 実測 | 並行 TCP 接続性と遅延の測定 |
-| 選別 | ip-api で ASN / hosting / proxy フラグを一括照会し住宅属性を推定。総合スコア = 住宅 40 + 遅延 30 + ソーススコア 20 + セッション 10（米国 +5）。国ごとに上限付きで出力 |
-| 公開 | `mihomo.yaml`（OpenVPN 着地グループ 🏠 住宅着地）、`proxyip.txt`、`stats.json`、`index.html` ステータスページ |
+| SSTP メインプール `sstp/sstp_pool.py` | VPN Gate 候補を取得し、チェッカーで実測（接続性／遅延／出口）、二次再テスト + ip-api 住宅再確認を行い、`nodes.txt` / `data.json` を出力 |
+| 一体型スクリーナー `pool.py` | VPN Gate OpenVPN（TCP）+ ProxyIP 公開候補、TCP 実測 + ip-api 住宅推定、`mihomo.yaml`、`proxyip.txt`、`stats.json`、ローカル `index.html` を出力 |
+| OpenVPN プール `ovpn/ovpn_pool.py` | OpenVPN 住宅プール選別コード（リポジトリに同梱。現在の定時 workflow では実行されていません） |
+| Telegram ブロードキャスト `sstp/tg_notify.py` | 更新ごとに詳細ログを監視グループへ送信（自前の Secrets が必要、下記参照） |
 
 ## ディレクトリ構成
 
 ```
-unified/
-├── pool.py            # コアコード（唯一のソース、純標準ライブラリ）
+pool-filter/
+├── pool.py            # 一体型スクリーナー本体（純標準ライブラリ、Windows/Linux）
 ├── config.json        # 設定（数値を編集するだけ）
-├── windows/           # Windows 版：pool.py コピー + run.bat + 使用说明.txt
-├── linux/             # Linux 版：pool.py コピー + run.sh + 使用说明.txt
-└── .github/workflows/pool.yml   # 定時更新（時刻は保証されません、下記参照）、gh-pages/unified/ へ公開
+├── LICENSE            # MIT
+├── README.md / README.en.md / README.ja.md / README.ko.md / README.ru.md
+├── sstp/
+│   ├── sstp_pool.py   # SSTP メインプール選別（定時実行）
+│   ├── tg_notify.py   # Telegram ブロードキャスト
+│   └── README.md
+├── ovpn/
+│   └── ovpn_pool.py   # OpenVPN 住宅プール選別コード
+└── .github/workflows/sstp-pool.yml   # 定時更新し gh-pages ルートへ公開
 ```
 
-`windows/` と `linux/` 内の `pool.py` はルートのコアコードのコピーで、フォルダごとコピーして使えるようにしています。
-コードを変更する際はルートの `pool.py` を編集し、2つのコピーにも同期してください（3つを一致させること）。
+注意：`windows/` と `linux/` フォルダはリポジトリにはなく、Release zip の中だけにあります（`pool.py` コピー、起動スクリプト、使用説明入り）。
 
 ## 両プラットフォームでの実行方法
 
-- **Windows**：Python 3.10+ をインストール（PATH にチェック）→ `windows/run.bat` をダブルクリック → `windows/output/` を確認。
-- **Linux**：`cd linux && ./run.sh`（初回、権限がなければ `chmod +x run.sh`）→ `linux/output/` を確認。
-- ルートで直接 `python pool.py` / `python3 pool.py` も可能。出力は `output/` へ。
+- **Windows**：Release の Windows zip をダウンロードして解凍 → Python 3.10+ をインストール（PATH にチェック）→ `run.bat` をダブルクリック → `output/` を確認。
+- **Linux**：Release の Linux zip をダウンロードして解凍 → `./run.sh`（初回、権限がなければ `chmod +x run.sh`）→ `output/` を確認。
+- リポジトリをクローンしてルートで直接 `python pool.py` / `python3 pool.py` も可能。出力は `output/` へ。
 - 環境変数で設定を上書き可能。例：`MAX_PER_COUNTRY=10 python3 pool.py`（Windows は先に `set MAX_PER_COUNTRY=10` してから実行）。
 
 ## GitHub Actions 自動更新
 
-`.github/workflows/pool.yml` の cron は3時間ごと（UTC の41分、すなわち北京時間で3時間ごとの :41）に実行され、手動トリガーも可能です。注意：GitHub Actions の schedule は公式に best-effort と明示されており、高負荷時は遅延（実測1〜3時間遅れ）したり、その回が丸ごと破棄されたりします。定時性も毎回の実行も保証されません。更新の即時性が重要な場合は、セルフホストするか外部タイマーで workflow をトリガーしてください。
-成果物は `gh-pages` ブランチの `unified/` サブディレクトリへ公開されます（`keep_files: true`）。
-同ブランチ下の SSTP プールや ovpn プールのファイルは上書きしません。前提条件：リポジトリの Pages ソースが `gh-pages` ブランチであること。
-公開後のステータスページ URL は `https://<ユーザー>.github.io/<リポジトリ>/unified/` の形式です。
+`.github/workflows/sstp-pool.yml` が SSTP メインプール選別を定時実行します。cron は UTC `17 */3 * * *`、`47 */3 * * *`、`7 1/3 * * *` の3つのずらしスロット（約3時間に1回）で、手動トリガーも可能です。プールが2時間未満の新しさの場合、定時実行は自動でスキップされ、無駄な再実行を避けます。注意：GitHub Actions の schedule は公式に best-effort と明示されており、高負荷時は遅延（実測1〜3時間遅れ）したり、その回が丸ごと破棄されたりします。定時性も毎回の実行も保証されません。更新の即時性が重要な場合は、セルフホストするか外部タイマーで workflow をトリガーしてください。
+
+成果物は `gh-pages` ブランチのルートへ公開されます（`keep_files: true`）：`nodes.txt`（購読）、`data.json`（データ）、`index.html`（ステータスページ）。前提条件：リポジトリの Pages ソースが `gh-pages` ブランチであること。自分の fork では `<ユーザー>` を自分のユーザー名に置き換えてください：`https://<ユーザー>.github.io/pool-filter/nodes.txt`。
+
+任意の Telegram ブロードキャスト：リポジトリ Settings → Secrets に `TG_BOT_TOKEN` と `TG_CHAT_ID` を自分で保存すれば（誰にも送らないこと）、更新ごとに自動でグループへ通知されます。
 
 ## 制限（先に明示）
 
 - **住宅判定は推定**：ASN の帰属と hosting/proxy フラグに基づく判断で、ネイティブ・クリーン・低リスクは保証されません。
-- **ノードは失効しやすい**：VPN Gate はボランティア中継で、いつでもオフラインになります。使用前に更新してください。GitHub の定時更新は定時性が保証されないため（上記参照）、プールは想定より古い場合があります。
+- **ノードは失効しやすい**：VPN Gate はボランティア中継で、いつでもオフラインになります。使用前に更新してください。GitHub の定時更新は定時性が保証されないため（上記参照）、プールは想定より古い場合があり、米国ノードは特に少なく 0 の場合もあります。
 - **ProxyIP は Cloudflare ホスティング対象にのみ有効**：対象サイトが CF の背後にない場合、ProxyIP 出口は通りません。公開候補の多くはデータセンター帯域であり、住宅推定は参考程度です。
 - **VPN Gate のログポリシー**：公式に接続ログを数か月保持します。銀行や重要アカウントなど機密性の高い用途には使わないでください。
 - **クライアント要件**：OpenVPN 着地には新しい Mihomo コア（openvpn アウトバウンド対応）が必要で、TCP / IPv4 のみ。Shadowrocket/FlClash はこの着地方式に対応していません。
