@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """SSTP 节点池筛选器（原创实现，纯标准库，Windows/Linux 均可运行）。
 
-流程：公开候选源 -> 解析/去重/排序 -> 本地 checker 实测 -> 导出节点池。
+流程：公开候选源 -> 解析/去重/排序 -> 本地 checker 实测 ->
+成功节点二次复测（两次都成功才保留，延迟取平均）->
+ip-api 批量复核出口 IP 住宅属性 -> 导出节点池。
 候选端口取 OpenVPN 配置里的 TCP remote 端口（SoftEther 同机监听，
 SSTP 常同端口或 443），再加 443 作为备选，全部由 checker 实测过滤，
 测不过的不会导出。
@@ -10,6 +12,7 @@ import base64
 import concurrent.futures as cf
 import csv
 import io
+import ipaddress
 import json
 import os
 import re
@@ -33,6 +36,11 @@ LATENCY_CAP = int(os.environ.get("LATENCY_CAP_MS", "4000"))
 US_LATENCY_CAP = int(os.environ.get("US_LATENCY_CAP_MS", "6000"))
 PER_COUNTRY = int(os.environ.get("MAX_PER_COUNTRY", "20"))
 OUT = Path(os.environ.get("OUT_DIR", "public"))
+# 二次复测 / ip-api 住宅复核默认开启，设为 0 可关（排障用）
+RETEST = os.environ.get("RETEST", "1") != "0"
+IP_API_RECHECK = os.environ.get("IP_API_RECHECK", "1") != "0"
+IP_API_BATCH = ("http://ip-api.com/batch"
+                "?fields=status,query,as,org,isp,hosting,proxy,countryCode,city")
 
 ENTRIES = [
     "www.shopify.com:443", "cdn.664667.xyz:443", "www.visa.com.sg:443",
@@ -55,6 +63,15 @@ def fetch(url, timeout=30):
     req = urllib.request.Request(url, headers={"User-Agent": "sstp-pool/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8", "replace")
+
+
+def post_json(url, payload, timeout=30):
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode("utf-8"), method="POST",
+        headers={"User-Agent": "sstp-pool/1.0",
+                 "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
 
 
 def num(v, cast=float):
@@ -134,9 +151,112 @@ def check_one(c):
                                 or data.get("country") or c["country"]).upper(),
             "city": data.get("city"), "org": org,
             "asn": data.get("asn") or data.get("as"),
-            "latency_ms": data.get("responseTime") or data.get("latency_ms")
-                          or data.get("latency"),
-            "residential": not is_dc}
+            "latency_ms": num(data.get("responseTime") or data.get("latency_ms")
+                              or data.get("latency")),
+            "residential": not is_dc,
+            "residential_source": "checker", "checks": 1}
+
+
+def retest(results):
+    """成功节点二次复测：两次都成功才保留，延迟取两次平均。
+
+    返回 (合并后结果列表, 复测失败数)。关闭复测时原样返回。
+    """
+    first_ok = [r for r in results if r["ok"]]
+    if not RETEST or not first_ok:
+        return results, 0
+    with cf.ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        second = list(ex.map(check_one, first_ok))
+    merged, failed = [], 0
+    for a, b in zip(first_ok, second):
+        if not b["ok"]:
+            failed += 1
+            merged.append({**a, "ok": False, "checks": 2,
+                           "error": f"retest_failed: {b.get('error', '')}"[:120]})
+            continue
+        lats = [x for x in (a.get("latency_ms"), b.get("latency_ms"))
+                if x is not None]
+        merged.append({**a, **{k: b.get(k) for k in
+                                ("exit_ip", "exit_country", "city", "org", "asn")
+                                if b.get(k)},
+                       "ok": True, "checks": 2,
+                       "latency_ms": round(sum(lats) / len(lats)) if lats else None,
+                       "latency_ms_first": a.get("latency_ms"),
+                       "latency_ms_second": b.get("latency_ms"),
+                       # 任一次判机房即按机房，宁严勿松
+                       "residential": bool(a["residential"] and b["residential"])})
+    print(f"retest: {len(first_ok)} -> {len(first_ok) - failed} "
+          f"(failed {failed})")
+    return merged, failed
+
+
+def ip_api_lookup(ips):
+    """ip-api 批量查询（每批 100），失败降级为空 dict，不编造数据。"""
+    info = {}
+    uniq = sorted(set(ips))
+    for i in range(0, len(uniq), 100):
+        chunk = uniq[i:i + 100]
+        try:
+            rows = post_json(IP_API_BATCH, [{"query": ip} for ip in chunk])
+        except Exception as e:
+            print(f"[warn] ip-api lookup failed, keep checker verdict: {e}",
+                  file=sys.stderr)
+            break
+        for row in rows if isinstance(rows, list) else []:
+            if isinstance(row, dict) and row.get("status") == "success" \
+                    and row.get("query"):
+                info[row["query"]] = row
+    return info
+
+
+def ip_api_recheck(live):
+    """用 ip-api 复核出口 IP 住宅属性，就地更新 live 中每个节点。
+
+    hosting/proxy 为真或运营商命中机房关键词 -> 降级为机房；
+    复核干净 -> 住宅。无 exit_ip / 查询失败 -> 保留 checker 原判断，
+    并在 residential_source 标注来源。返回统计 dict。
+    """
+    stats = {"ip_api_checked": 0, "ip_api_downgraded": 0,
+             "ip_api_no_exit_ip": 0}
+    if not IP_API_RECHECK:
+        return stats
+    ips = []
+    for r in live:
+        ip = str(r.get("exit_ip") or "").strip()
+        try:
+            valid = ipaddress.ip_address(ip).is_global
+        except ValueError:
+            valid = False
+        if valid:
+            ips.append(ip)
+        else:
+            stats["ip_api_no_exit_ip"] += 1
+            r["residential_source"] = "checker-no-exit-ip"
+    info = ip_api_lookup(ips) if ips else {}
+    for r in live:
+        ip = str(r.get("exit_ip") or "").strip()
+        row = info.get(ip)
+        if not row:
+            if r.get("residential_source") == "checker":
+                r["residential_source"] = "checker-ip-api-unavailable"
+            continue
+        stats["ip_api_checked"] += 1
+        org = " ".join(str(row.get(k, "")) for k in ("as", "org", "isp")).strip()
+        r["ip_api_hosting"] = bool(row.get("hosting"))
+        r["ip_api_proxy"] = bool(row.get("proxy"))
+        r["ip_api_org"] = org
+        is_dc = r["ip_api_hosting"] or r["ip_api_proxy"] \
+            or bool(DC_HINTS.search(org))
+        if is_dc and r["residential"]:
+            stats["ip_api_downgraded"] += 1
+        r["residential"] = not is_dc
+        r["residential_source"] = "ip-api"
+        if org and not r.get("org"):
+            r["org"] = org
+        if row.get("city") and not r.get("city"):
+            r["city"] = row["city"]
+    print(f"ip-api recheck: {stats}")
+    return stats
 
 
 def export(results):
@@ -181,23 +301,29 @@ def main():
         return 2
     with cf.ThreadPoolExecutor(max_workers=WORKERS) as ex:
         results = list(ex.map(check_one, cands))
+    first_success = sum(1 for r in results if r["ok"])
+    print(f"first check success: {first_success}")
+    results, retest_failed = retest(results)
+    ip_stats = ip_api_recheck([r for r in results if r["ok"]])
     live, chosen, lines = export(results)
     if not live:
         print("[fail] zero live nodes; keeping previous publish", file=sys.stderr)
         return 2
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "nodes.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    stats = {"checked": len(cands), "success": len(live),
+    stats = {"checked": len(cands), "first_success": first_success,
+             "retest_failed": retest_failed, "success": len(live),
              "residential_est": sum(1 for r in live if r["residential"]),
              "datacenter_est": sum(1 for r in live if not r["residential"]),
              "countries": len({r["country"] for r in live}),
-             "exported_nodes": len(lines),
+             "exported_nodes": len(lines), **ip_stats,
              "duration_s": round(time.time() - started, 1)}
     payload = {"generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
                "stats": stats,
                "nodes": [{k: r.get(k) for k in ("host", "port", "country", "exit_ip",
                                                 "city", "org", "asn", "latency_ms",
-                                                "residential", "score")} for r in chosen]}
+                                                "residential", "residential_source",
+                                                "checks", "score")} for r in chosen]}
     (OUT / "data.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1),
                                    encoding="utf-8")
     us = sum(1 for r in live if r["country"] == "US" and r["residential"])
