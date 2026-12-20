@@ -1,5 +1,8 @@
 # unified-pool：筛选器 + 节点池一体
 
+> [!WARNING]
+> 请谨慎使用。本工具筛选的是免费志愿者节点，稳定性与纯净度都不保证，不能完全替代付费机场或自建线路；重要账号请勿依赖本池，节点随时可能失效，用之前先刷新一遍。
+
 ## 小白三步上手
 
 1. **装 Python 3.10+**：Windows 到 [python.org](https://www.python.org/downloads/) 下载安装（勾选 *Add python.exe to PATH*）；Linux 一般自带，没有就 `sudo apt install python3`。
@@ -27,7 +30,7 @@ unified/
 ├── config.json        # 配置（改数字即可）
 ├── windows/           # Windows 版：pool.py 副本 + run.bat + 使用说明.txt
 ├── linux/             # Linux 版：pool.py 副本 + run.sh + 使用说明.txt
-└── .github/workflows/pool.yml   # 每 3 小时自动刷新，发布到 gh-pages/unified/
+└── .github/workflows/pool.yml   # 定时刷新（不保证准时，见下），发布到 gh-pages/unified/
 ```
 
 `windows/` 与 `linux/` 里的 `pool.py` 是根目录核心代码的副本，方便整文件夹拷贝使用；
@@ -42,7 +45,7 @@ unified/
 
 ## GitHub Actions 自动刷新
 
-`.github/workflows/pool.yml` 每 3 小时（UTC 的 41 分）运行一次，也可手动触发；
+`.github/workflows/pool.yml` cron 为每 3 小时（UTC 的 41 分，即北京时间每 3 小时的 :41）触发一次，也可手动触发。注意：GitHub Actions 的 schedule 是官方明示的 best-effort，高负载时会延迟（实测可迟到 1–3 小时）甚至直接丢弃该轮，不保证准时、也不保证每一轮都落地；对刷新及时性有要求时，建议自托管运行或用外部定时器触发 workflow。
 产物发布到 `gh-pages` 分支的 `unified/` 子目录（`keep_files: true`），
 不会覆盖同分支下 SSTP 池与 ovpn 池的文件。前置条件：仓库 Pages 来源为 `gh-pages` 分支。
 发布后状态页地址形如 `https://<用户>.github.io/<仓库>/unified/`。
@@ -50,7 +53,7 @@ unified/
 ## 限制（先说清）
 
 - **住宅是估计**：依据 ASN 归属与 hosting/proxy 标志判断，不保证原生、纯净或低风险。
-- **节点易失效**：VPN Gate 是志愿者中继，随时下线；用之前刷新一遍，池子每 3 小时自动更新。
+- **节点易失效**：VPN Gate 是志愿者中继，随时下线；用之前刷新一遍。GitHub 定时刷新不保证准时（见上），池子可能比预想的更旧。
 - **ProxyIP 只对 Cloudflare 托管目标生效**：目标站不在 CF 后面时不会走 ProxyIP 出口；公开候选多为机房段，住宅估计仅供参考。
 - **VPN Gate 日志政策**：官方保留连接日志数月，不要用于银行、重要账号等敏感场景。
 - **客户端要求**：OpenVPN 落地需要新版 Mihomo 核心（支持 openvpn 出站），仅 TCP / IPv4；Shadowrocket/FlClash 不支持此落地方式。
