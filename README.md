@@ -21,7 +21,7 @@
 
 ### 方式二：下载 Release zip 本地运行
 
-到 [Releases](https://github.com/cheneva283-ops/pool-filter/releases) 下载对应平台 zip（Windows/Linux 文件夹只在 Release zip 里，仓库根目录没有），解压后 Windows 双击 `run.bat`、Linux 运行 `./run.sh`，结果看 `output/`；需先装 Python 3.10+（Windows 勾选 *Add python.exe to PATH*）。
+Windows 用户到 [Releases](https://github.com/cheneva283-ops/pool-filter/releases) 下载 `pool-filter-windows.zip`，解压后直接双击 `pool-filter.exe` 即可，**无需安装 Python 或运行库**。exe 为 64 位程序，适用于 Windows 10/11 64 位；Windows 7 与 32 位系统不支持。Linux 用户暂用源码运行：克隆仓库后装 Python 3.10+，在根目录运行 `python3 pool.py`，结果看 `output/`（27.1.2 未附 Linux zip）。
 
 想改参数（每国节点数、并发等）编辑 `config.json` 的数字即可。
 
@@ -53,12 +53,12 @@ pool-filter/
 └── .github/workflows/sstp-pool.yml   # 定时刷新并发布到 gh-pages 根目录
 ```
 
-注意：`windows/` 与 `linux/` 文件夹不在仓库里，只在 Release 的 zip 包内（内含 `pool.py` 副本、启动脚本与使用说明）。
+注意：27.1.2 的 Windows zip 内只有一个 `pool-filter.exe`（单文件打包，无需运行库）；仓库内 `exe/` 是其源码与打包配置。
 
 ## 两平台运行方法
 
-- **Windows**：下载 Release 的 Windows zip 解压 → 装 Python 3.10+（勾 PATH）→ 双击 `run.bat` → 看 `output/`。
-- **Linux**：下载 Release 的 Linux zip 解压 → `./run.sh`（首次如无权限 `chmod +x run.sh`）→ 看 `output/`。
+- **Windows（exe，推荐）**：下载 Release 的 `pool-filter-windows.zip` 解压 → 双击 `pool-filter.exe`，无需 Python/运行库；适用于 Windows 10/11 64 位，Windows 7 与 32 位不支持。
+- **Linux（源码）**：克隆仓库 → 装 Python 3.10+ → 根目录运行 `python3 pool.py` → 看 `output/`。27.1.2 未附 Linux zip。
 - 也可克隆仓库后在根目录直接 `python pool.py` / `python3 pool.py`，输出到 `output/`。
 - 环境变量可覆盖配置，如 `MAX_PER_COUNTRY=10 python3 pool.py`（Windows 用 `set MAX_PER_COUNTRY=10` 后再运行）。
 

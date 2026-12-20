@@ -21,7 +21,7 @@
 
 ### Option 2: Download the Release zip and run locally
 
-Download the zip for your platform from [Releases](https://github.com/cheneva283-ops/pool-filter/releases) (the Windows/Linux folders exist only inside the Release zips, not in the repository root), unzip, then double-click `run.bat` on Windows or run `./run.sh` on Linux, and check `output/`. Python 3.10+ is required first (tick *Add python.exe to PATH* on Windows).
+Windows users: download `pool-filter-windows.zip` from [Releases](https://github.com/cheneva283-ops/pool-filter/releases), unzip it and double-click `pool-filter.exe` — **no Python or runtime needed**. The exe is 64-bit for Windows 10/11 64-bit; Windows 7 and 32-bit systems are not supported. Linux users: run from source for now — clone the repo, install Python 3.10+, run `python3 pool.py` in the root and check `output/` (27.1.2 has no Linux zip).
 
 To tweak parameters (nodes per country, concurrency, etc.), just edit the numbers in `config.json`.
 
@@ -53,12 +53,12 @@ pool-filter/
 └── .github/workflows/sstp-pool.yml   # scheduled refresh, publishes to gh-pages root
 ```
 
-Note: the `windows/` and `linux/` folders are not in the repository; they exist only inside the Release zips (with a `pool.py` copy, launcher script, and instructions).
+Note: the 27.1.2 Windows zip contains only `pool-filter.exe` (single-file build, no runtime needed); `exe/` in the repo holds its source and packaging config.
 
 ## Running on both platforms
 
-- **Windows**: download and unzip the Windows Release zip → install Python 3.10+ (tick PATH) → double-click `run.bat` → check `output/`.
-- **Linux**: download and unzip the Linux Release zip → `./run.sh` (first time, if needed, `chmod +x run.sh`) → check `output/`.
+- **Windows (exe, recommended)**: download and unzip `pool-filter-windows.zip` from Releases → double-click `pool-filter.exe`; no Python/runtime needed. Windows 10/11 64-bit; Windows 7 and 32-bit are not supported.
+- **Linux (source)**: clone the repo → install Python 3.10+ → run `python3 pool.py` in the root → check `output/`. 27.1.2 has no Linux zip.
 - Or clone the repository and run `python pool.py` / `python3 pool.py` in the root; output goes to `output/`.
 - Environment variables override config, e.g. `MAX_PER_COUNTRY=10 python3 pool.py` (on Windows, `set MAX_PER_COUNTRY=10` first, then run).
 

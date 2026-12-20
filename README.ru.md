@@ -21,7 +21,7 @@
 
 ### Способ 2: Скачать Release zip и запустить локально
 
-Скачайте zip для вашей платформы из [Releases](https://github.com/cheneva283-ops/pool-filter/releases) (папки Windows/Linux есть только внутри Release zip, в корне репозитория их нет), распакуйте, затем дважды щёлкните `run.bat` в Windows или запустите `./run.sh` в Linux, результат смотрите в `output/`. Сначала нужен Python 3.10+ (в Windows отметьте *Add python.exe to PATH*).
+Пользователям Windows: скачайте `pool-filter-windows.zip` из [Releases](https://github.com/cheneva283-ops/pool-filter/releases), распакуйте и дважды щёлкните `pool-filter.exe` — **Python и среда выполнения не нужны**. Exe 64-битный, для Windows 10/11 64-бит; Windows 7 и 32-битные системы не поддерживаются. Пользователям Linux пока запускать из исходников: клонируйте репозиторий, установите Python 3.10+, запустите `python3 pool.py` в корне, результат в `output/` (в 27.1.2 нет Linux zip).
 
 Чтобы изменить параметры (узлов на страну, параллелизм и т.д.), просто отредактируйте числа в `config.json`.
 
@@ -53,12 +53,12 @@ pool-filter/
 └── .github/workflows/sstp-pool.yml   # обновление по расписанию, публикация в корень gh-pages
 ```
 
-Внимание: папок `windows/` и `linux/` в репозитории нет; они есть только внутри Release zip (с копией `pool.py`, скриптом запуска и инструкцией).
+Примечание: в Windows zip версии 27.1.2 только `pool-filter.exe` (один файл, среда выполнения не нужна); в репозитории `exe/` содержит исходники и конфигурацию сборки.
 
 ## Запуск на обеих платформах
 
-- **Windows**: скачайте и распакуйте Windows zip из Releases → установите Python 3.10+ (отметьте PATH) → дважды щёлкните `run.bat` → смотрите `output/`.
-- **Linux**: скачайте и распакуйте Linux zip из Releases → `./run.sh` (в первый раз при необходимости `chmod +x run.sh`) → смотрите `output/`.
+- **Windows (exe, рекомендуется)**: скачайте и распакуйте `pool-filter-windows.zip` из Releases → дважды щёлкните `pool-filter.exe`; Python/среда выполнения не нужны. Windows 10/11 64-бит; Windows 7 и 32-бит не поддерживаются.
+- **Linux (исходники)**: клонируйте репозиторий → установите Python 3.10+ → запустите `python3 pool.py` в корне → смотрите `output/`. В 27.1.2 нет Linux zip.
 - Или клонируйте репозиторий и запустите `python pool.py` / `python3 pool.py` прямо в корне; вывод — в `output/`.
 - Переменные окружения перекрывают конфигурацию, напр. `MAX_PER_COUNTRY=10 python3 pool.py` (в Windows сначала `set MAX_PER_COUNTRY=10`, затем запуск).
 

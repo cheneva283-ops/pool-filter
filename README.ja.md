@@ -21,7 +21,7 @@
 
 ### 方法2：Release zip をダウンロードしてローカル実行
 
-[Releases](https://github.com/cheneva283-ops/pool-filter/releases) からプラットフォーム用 zip をダウンロード（Windows/Linux フォルダは Release zip の中だけにあり、リポジトリのルートにはありません）、解凍して Windows は `run.bat` をダブルクリック、Linux は `./run.sh` を実行し、結果は `output/` を確認。先に Python 3.10+ が必要です（Windows は *Add python.exe to PATH* にチェック）。
+Windows ユーザーは [Releases](https://github.com/cheneva283-ops/pool-filter/releases) から `pool-filter-windows.zip` をダウンロードし、解凍して `pool-filter.exe` をダブルクリックするだけです。**Python やランタイムのインストールは不要**です。exe は 64 ビット版で Windows 10/11 64 ビット用です。Windows 7 と 32 ビットシステムには対応していません。Linux ユーザーは当面ソースから実行してください：リポジトリをクローンし、Python 3.10+ を入れてルートで `python3 pool.py` を実行、結果は `output/` です（27.1.2 に Linux zip はありません）。
 
 パラメータ（国ごとのノード数、並行数など）を変えたい場合は `config.json` の数値を編集するだけです。
 
@@ -53,12 +53,12 @@ pool-filter/
 └── .github/workflows/sstp-pool.yml   # 定時更新し gh-pages ルートへ公開
 ```
 
-注意：`windows/` と `linux/` フォルダはリポジトリにはなく、Release zip の中だけにあります（`pool.py` コピー、起動スクリプト、使用説明入り）。
+注意：27.1.2 の Windows zip には `pool-filter.exe` だけが入っています（単一ファイル、ランタイム不要）。リポジトリ内の `exe/` がそのソースとパッケージ設定です。
 
 ## 両プラットフォームでの実行方法
 
-- **Windows**：Release の Windows zip をダウンロードして解凍 → Python 3.10+ をインストール（PATH にチェック）→ `run.bat` をダブルクリック → `output/` を確認。
-- **Linux**：Release の Linux zip をダウンロードして解凍 → `./run.sh`（初回、権限がなければ `chmod +x run.sh`）→ `output/` を確認。
+- **Windows（exe、推奨）**：Release の `pool-filter-windows.zip` をダウンロードして解凍 → `pool-filter.exe` をダブルクリック。Python/ランタイム不要。Windows 10/11 64 ビット用で、Windows 7 と 32 ビットには対応していません。
+- **Linux（ソース）**：リポジトリをクローン → Python 3.10+ をインストール → ルートで `python3 pool.py` → `output/` を確認。27.1.2 に Linux zip はありません。
 - リポジトリをクローンしてルートで直接 `python pool.py` / `python3 pool.py` も可能。出力は `output/` へ。
 - 環境変数で設定を上書き可能。例：`MAX_PER_COUNTRY=10 python3 pool.py`（Windows は先に `set MAX_PER_COUNTRY=10` してから実行）。
 
