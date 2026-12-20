@@ -78,3 +78,5 @@ Optional Telegram broadcast: store `TG_BOT_TOKEN` and `TG_CHAT_ID` in repository
 - **VPN Gate logging policy**: they officially keep connection logs for months; do not use this for banking, important accounts, or other sensitive scenarios.
 - **Client requirements**: OpenVPN landing needs a recent Mihomo core (with openvpn outbound support), TCP / IPv4 only; Shadowrocket/FlClash do not support this landing method.
 - If fetching or testing fails entirely, the program exits with code 2 and does not overwrite old artifacts, so a good pool is never flushed into an empty one.
+
+> This is an open-source program with no virus or backdoor. If antivirus or SmartScreen warns, it is a normal false positive for an unsigned new program; ignore it and choose Run anyway. Verify the SHA256 or build from source if unsure.
