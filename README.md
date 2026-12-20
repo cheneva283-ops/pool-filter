@@ -21,7 +21,7 @@
 
 ### 方式二：下载 Release zip 本地运行
 
-Windows 用户到 [Releases](https://github.com/cheneva283-ops/pool-filter/releases) 下载 `pool-filter-windows.zip`，解压后直接双击 `pool-filter.exe` 即可，**无需安装 Python 或运行库**。exe 为 64 位程序，适用于 Windows 10/11 64 位；Windows 7 与 32 位系统不支持。Linux 用户暂用源码运行：克隆仓库后装 Python 3.10+，在根目录运行 `python3 pool.py`，结果看 `output/`（27.1.2 未附 Linux zip）。
+Windows 用户到 [Releases](https://github.com/cheneva283-ops/pool-filter/releases) 下载 `pool-filter-windows.zip`，解压后直接双击 `pool-filter.exe` 即可，**无需安装 Python 或运行库**。exe 为 64 位程序，适用于 Windows 10/11 64 位；Windows 7 与 32 位系统不支持。Linux 为终端版（无 UI）：下载 `node-pool-linux.zip`，装 Python 3.10+ 后运行 `./run.sh`，结果看 `output/`。UI 只有 Windows exe 和状态页。
 
 想改参数（每国节点数、并发等）编辑 `config.json` 的数字即可。
 
@@ -58,7 +58,7 @@ pool-filter/
 ## 两平台运行方法
 
 - **Windows（exe，推荐）**：下载 Release 的 `pool-filter-windows.zip` 解压 → 双击 `pool-filter.exe`，无需 Python/运行库；适用于 Windows 10/11 64 位，Windows 7 与 32 位不支持。
-- **Linux（源码）**：克隆仓库 → 装 Python 3.10+ → 根目录运行 `python3 pool.py` → 看 `output/`。27.1.2 未附 Linux zip。
+- **Linux（终端版，无 UI）**：下载 `node-pool-linux.zip` → 装 Python 3.10+ → `./run.sh` → 看 `output/`。
 - 也可克隆仓库后在根目录直接 `python pool.py` / `python3 pool.py`，输出到 `output/`。
 - 环境变量可覆盖配置，如 `MAX_PER_COUNTRY=10 python3 pool.py`（Windows 用 `set MAX_PER_COUNTRY=10` 后再运行）。
 

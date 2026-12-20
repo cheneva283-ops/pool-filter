@@ -21,7 +21,7 @@
 
 ### 方法2：Release zip をダウンロードしてローカル実行
 
-Windows ユーザーは [Releases](https://github.com/cheneva283-ops/pool-filter/releases) から `pool-filter-windows.zip` をダウンロードし、解凍して `pool-filter.exe` をダブルクリックするだけです。**Python やランタイムのインストールは不要**です。exe は 64 ビット版で Windows 10/11 64 ビット用です。Windows 7 と 32 ビットシステムには対応していません。Linux ユーザーは当面ソースから実行してください：リポジトリをクローンし、Python 3.10+ を入れてルートで `python3 pool.py` を実行、結果は `output/` です（27.1.2 に Linux zip はありません）。
+Windows ユーザーは [Releases](https://github.com/cheneva283-ops/pool-filter/releases) から `pool-filter-windows.zip` をダウンロードし、解凍して `pool-filter.exe` をダブルクリックするだけです。**Python やランタイムのインストールは不要**です。exe は 64 ビット版で Windows 10/11 64 ビット用です。Windows 7 と 32 ビットシステムには対応していません。Linux はターミナル版（UIなし）：`node-pool-linux.zip` をダウンロードし、Python 3.10+ で `./run.sh` を実行、結果は `output/` です。UI は Windows exe とステータスページのみです。
 
 パラメータ（国ごとのノード数、並行数など）を変えたい場合は `config.json` の数値を編集するだけです。
 
@@ -58,7 +58,7 @@ pool-filter/
 ## 両プラットフォームでの実行方法
 
 - **Windows（exe、推奨）**：Release の `pool-filter-windows.zip` をダウンロードして解凍 → `pool-filter.exe` をダブルクリック。Python/ランタイム不要。Windows 10/11 64 ビット用で、Windows 7 と 32 ビットには対応していません。
-- **Linux（ソース）**：リポジトリをクローン → Python 3.10+ をインストール → ルートで `python3 pool.py` → `output/` を確認。27.1.2 に Linux zip はありません。
+- **Linux（ターミナル、UIなし）**：`node-pool-linux.zip` → Python 3.10+ → `./run.sh` → `output/`。
 - リポジトリをクローンしてルートで直接 `python pool.py` / `python3 pool.py` も可能。出力は `output/` へ。
 - 環境変数で設定を上書き可能。例：`MAX_PER_COUNTRY=10 python3 pool.py`（Windows は先に `set MAX_PER_COUNTRY=10` してから実行）。
 

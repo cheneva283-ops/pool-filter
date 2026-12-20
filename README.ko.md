@@ -21,7 +21,7 @@
 
 ### 방법 2: Release zip 다운로드해 로컬 실행
 
-Windows 사용자는 [Releases](https://github.com/cheneva283-ops/pool-filter/releases)에서 `pool-filter-windows.zip`을 다운로드해 압축을 풀고 `pool-filter.exe`를 더블클릭하면 됩니다. **Python이나 런타임 설치가 필요 없습니다.** exe는 64비트이며 Windows 10/11 64비트용입니다. Windows 7과 32비트 시스템은 지원하지 않습니다. Linux 사용자는 당분간 소스로 실행하세요: 저장소를 클론하고 Python 3.10+를 설치한 뒤 루트에서 `python3 pool.py`를 실행하면 결과는 `output/`에 있습니다(27.1.2에는 Linux zip이 없습니다).
+Windows 사용자는 [Releases](https://github.com/cheneva283-ops/pool-filter/releases)에서 `pool-filter-windows.zip`을 다운로드해 압축을 풀고 `pool-filter.exe`를 더블클릭하면 됩니다. **Python이나 런타임 설치가 필요 없습니다.** exe는 64비트이며 Windows 10/11 64비트용입니다. Windows 7과 32비트 시스템은 지원하지 않습니다. Linux는 터미널 전용(UI 없음): `node-pool-linux.zip`을 다운로드하고 Python 3.10+로 `./run.sh`를 실행하면 결과는 `output/`에 있습니다. UI는 Windows exe와 상태 페이지만 있습니다.
 
 매개변수(국가별 노드 수, 동시성 등)를 바꾸려면 `config.json`의 숫자만 편집하면 됩니다.
 
@@ -58,7 +58,7 @@ pool-filter/
 ## 두 플랫폼 실행 방법
 
 - **Windows(exe, 권장)**: Release의 `pool-filter-windows.zip`을 다운로드해 압축 해제 → `pool-filter.exe` 더블클릭. Python/런타임 불필요. Windows 10/11 64비트용이며 Windows 7과 32비트는 지원하지 않습니다.
-- **Linux(소스)**: 저장소 클론 → Python 3.10+ 설치 → 루트에서 `python3 pool.py` 실행 → `output/` 확인. 27.1.2에는 Linux zip이 없습니다.
+- **Linux(터미널, UI 없음)**: `node-pool-linux.zip` → Python 3.10+ → `./run.sh` → `output/`.
 - 저장소를 클론해 루트에서 직접 `python pool.py` / `python3 pool.py`도 가능, 출력은 `output/`로.
 - 환경 변수로 설정 덮어쓰기 가능. 예: `MAX_PER_COUNTRY=10 python3 pool.py`(Windows는 먼저 `set MAX_PER_COUNTRY=10` 후 실행).
 

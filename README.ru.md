@@ -21,7 +21,7 @@
 
 ### Способ 2: Скачать Release zip и запустить локально
 
-Пользователям Windows: скачайте `pool-filter-windows.zip` из [Releases](https://github.com/cheneva283-ops/pool-filter/releases), распакуйте и дважды щёлкните `pool-filter.exe` — **Python и среда выполнения не нужны**. Exe 64-битный, для Windows 10/11 64-бит; Windows 7 и 32-битные системы не поддерживаются. Пользователям Linux пока запускать из исходников: клонируйте репозиторий, установите Python 3.10+, запустите `python3 pool.py` в корне, результат в `output/` (в 27.1.2 нет Linux zip).
+Пользователям Windows: скачайте `pool-filter-windows.zip` из [Releases](https://github.com/cheneva283-ops/pool-filter/releases), распакуйте и дважды щёлкните `pool-filter.exe` — **Python и среда выполнения не нужны**. Exe 64-битный, для Windows 10/11 64-бит; Windows 7 и 32-битные системы не поддерживаются. Linux — только терминал (без UI): скачайте `node-pool-linux.zip`, установите Python 3.10+, запустите `./run.sh`, результат в `output/`. UI только в Windows exe и на странице статуса.
 
 Чтобы изменить параметры (узлов на страну, параллелизм и т.д.), просто отредактируйте числа в `config.json`.
 
@@ -58,7 +58,7 @@ pool-filter/
 ## Запуск на обеих платформах
 
 - **Windows (exe, рекомендуется)**: скачайте и распакуйте `pool-filter-windows.zip` из Releases → дважды щёлкните `pool-filter.exe`; Python/среда выполнения не нужны. Windows 10/11 64-бит; Windows 7 и 32-бит не поддерживаются.
-- **Linux (исходники)**: клонируйте репозиторий → установите Python 3.10+ → запустите `python3 pool.py` в корне → смотрите `output/`. В 27.1.2 нет Linux zip.
+- **Linux (терминал, без UI)**: `node-pool-linux.zip` → Python 3.10+ → `./run.sh` → `output/`.
 - Или клонируйте репозиторий и запустите `python pool.py` / `python3 pool.py` прямо в корне; вывод — в `output/`.
 - Переменные окружения перекрывают конфигурацию, напр. `MAX_PER_COUNTRY=10 python3 pool.py` (в Windows сначала `set MAX_PER_COUNTRY=10`, затем запуск).
 
