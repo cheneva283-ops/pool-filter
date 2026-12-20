@@ -1,97 +1,134 @@
 name: SSTP Pool
-
+# 筛选 SSTP 节点池并发布到 GitHub Pages。
+# GitHub schedule 是 best-effort：会延迟 1-3 小时甚至丢弃，不保证准时。
+# 三条错峰 cron 提高 3 小时内至少落地一轮的概率，年龄门控避免重复跑。
 on:
   schedule:
     - cron: '17 */3 * * *'
+    - cron: '47 */3 * * *'
+    - cron: '7 1/3 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: sstp-pool
   cancel-in-progress: false
 
 jobs:
-  sstp-pool:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - name: Age gate (skip if pool < 2h old, schedule only)
+        id: gate
+        if: github.event_name == 'schedule'
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from datetime import datetime, timezone
+          skip = "false"
+          try:
+              url = "https://cheneva283-ops.github.io/pool-filter/data.json"
+              req = urllib.request.Request(url, headers={"User-Agent": "sstp-pool-gate"})
+              data = json.loads(urllib.request.urlopen(req, timeout=20).read())
+              gen = datetime.strptime(data["generated_at"], "%Y-%m-%d %H:%M:%S UTC").replace(tzinfo=timezone.utc)
+              age_h = (datetime.now(timezone.utc) - gen).total_seconds() / 3600
+              print(f"pool age: {age_h:.2f}h")
+              if age_h < 2:
+                  skip = "true"
+                  print("pool fresh (<2h), skipping this run")
+          except Exception as e:
+              print(f"age gate check failed, running anyway: {e}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"skip={skip}\n")
+          PY
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != 'true'
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.skip != 'true'
         with:
           node-version: '20'
+
+      # --- 部署胶水：把 CheckSocks5 Worker 代码转成本地 Node checker ---
+      # 原代码是 Cloudflare Worker（import cloudflare:sockets），这里用
+      # node:net / node:tls 做 shim，在 runner 本地 127.0.0.1:8787 提供
+      # 同样的 /check?sstp= 接口，筛选不经过 Cloudflare。
       - name: Start local node checker
+        if: steps.gate.outputs.skip != 'true'
         run: |
           curl -sL https://raw.githubusercontent.com/lsh8848/cm-Workers-CheckSocks5/main/_worker.js -o checker-src.js
           python3 - <<'PY'
-          src = open('checker-src.js', encoding='utf-8').read()
-          shim = """import net from 'node:net';
+          import pathlib
+          src = pathlib.Path('checker-src.js').read_text(encoding='utf-8')
+          shim = """
+          import net from 'node:net';
           import tls from 'node:tls';
-          function connect(addr, opts={}) {
-            const host = typeof addr === 'string' ? addr.slice(0, addr.lastIndexOf(':')) : addr.hostname;
-            const port = typeof addr === 'string' ? Number(addr.slice(addr.lastIndexOf(':') + 1)) : addr.port;
-            const secure = opts && opts.secureTransport === 'on';
-            const sock = secure
-              ? tls.connect({ host, port, servername: host, rejectUnauthorized: false })
-              : net.connect({ host, port });
-            sock.setNoDelay(true);
-            const opened = new Promise((res, rej) => { sock.once(secure ? 'secureConnect' : 'connect', res); sock.once('error', rej); });
+          function connect({hostname, port}) {
+            const secure = port === 443 || true;
+            const sock = tls.connect({host: hostname, port, servername: hostname, rejectUnauthorized: false});
+            sock.on('error', () => {});
             const readable = new ReadableStream({
-              start(controller) {
-                sock.on('data', (d) => { try { controller.enqueue(new Uint8Array(d)); } catch {} });
-                sock.on('end', () => { try { controller.close(); } catch {} });
-                sock.on('error', (e) => { try { controller.error(e); } catch {} });
+              start(ctrl) {
+                sock.on('data', d => ctrl.enqueue(new Uint8Array(d)));
+                sock.on('end', () => { try { ctrl.close(); } catch {} });
+                sock.on('error', e => { try { ctrl.error(e); } catch {} });
               },
-              cancel() { sock.destroy(); },
+              cancel() { sock.destroy(); }
             });
             const writable = new WritableStream({
-              write(chunk) { return new Promise((res, rej) => sock.write(Buffer.from(chunk), (e) => e ? rej(e) : res())); },
+              write(chunk) { return new Promise(res => sock.write(Buffer.from(chunk), res)); },
               close() { sock.end(); },
-              abort() { sock.destroy(); },
+              abort() { sock.destroy(); }
             });
-            return { readable, writable, opened, close: () => sock.destroy() };
+            return { readable, writable, close: () => sock.destroy(),
+                     closed: new Promise(res => sock.on('close', res)) };
           }
           """
-          assert "import { connect } from 'cloudflare:sockets';" in src, 'connect import not found'
-          src = src.replace("import { connect } from 'cloudflare:sockets';", shim, 1)
-          open('checker.mjs', 'w', encoding='utf-8').write(src)
-          print('checker.mjs generated, bytes', len(src))
+          src = src.replace("import { connect } from 'cloudflare:sockets';", shim)
+          src = src.replace('import {connect} from "cloudflare:sockets";', shim)
+          pathlib.Path('checker.mjs').write_text(src, encoding='utf-8')
+          print('checker.mjs written', len(src))
           PY
           cat > server.mjs <<'JS'
           import http from 'node:http';
           import worker from './checker.mjs';
           const server = http.createServer(async (req, res) => {
             try {
-              const url = 'http://127.0.0.1:8787' + req.url;
-              const request = new Request(url, { method: req.method, headers: req.headers });
-              const response = await worker.fetch(request, {}, { waitUntil() {}, passThroughOnException() {} });
-              res.writeHead(response.status, Object.fromEntries(response.headers));
-              res.end(Buffer.from(await response.arrayBuffer()));
+              const url = `http://127.0.0.1:8787${req.url}`;
+              const resp = await worker.fetch(new Request(url), {}, {});
+              res.writeHead(resp.status, Object.fromEntries(resp.headers));
+              res.end(Buffer.from(await resp.arrayBuffer()));
             } catch (e) {
-              res.writeHead(500, { 'content-type': 'text/plain' });
-              res.end(String(e && e.stack || e));
+              res.writeHead(500, {'content-type': 'application/json'});
+              res.end(JSON.stringify({success: false, error: String(e)}));
             }
           });
-          server.listen(8787, '127.0.0.1', () => console.log('checker listening on 127.0.0.1:8787'));
+          server.listen(8787, '127.0.0.1', () => console.log('checker on 8787'));
           JS
           nohup node server.mjs > checker.log 2>&1 &
-          for i in $(seq 1 20); do curl -s 'http://127.0.0.1:8787/check?sstp=vpn:vpn@www.iplocate.io:443' && break; sleep 1; done
+          sleep 3
+          curl -s "http://127.0.0.1:8787/check?sstp=vpn:vpn@www.iplocate.io:443" || true
           echo
-          echo "local checker ready"
-          cat checker.log || true
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Run SSTP pool
-        run: python sstp/sstp_pool.py
+      # --- 胶水结束 ---
+
+      - name: Screen SSTP pool
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          CHECKER: "http://127.0.0.1:8787/check?sstp=vpn:vpn@"
+        run: python3 sstp/sstp_pool.py
+        working-directory: .
+
       - name: Publish to gh-pages
+        if: steps.gate.outputs.skip != 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
           publish_dir: ./public
           keep_files: true
