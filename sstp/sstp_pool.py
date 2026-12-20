@@ -143,16 +143,29 @@ def check_one(c):
         return {**c, "ok": False, "error": str(e)[:120]}
     if not (data.get("success") or data.get("ok")):
         return {**c, "ok": False, "error": str(data.get("error", ""))[:120]}
-    org = str(data.get("org") or data.get("isp") or data.get("as") or "")
-    is_dc = bool(data.get("is_datacenter") or data.get("hosting")) or bool(DC_HINTS.search(org))
+    # checker 出口信息在嵌套 exit 对象里（ip/org/is_datacenter 等），
+    # 旧版/其他 checker 可能平铺在顶层；两者兼容，嵌套优先。
+    exit_info = data.get("exit") if isinstance(data.get("exit"), dict) else {}
+
+    def pick(*keys):
+        for src in (exit_info, data):
+            for k in keys:
+                if src.get(k) not in (None, ""):
+                    return src[k]
+        return None
+
+    org = str(pick("org", "isp", "as", "asn_org") or "")
+    is_dc = bool(pick("is_datacenter", "hosting", "is_hosting")) \
+        or bool(DC_HINTS.search(org))
     return {**c, "ok": True,
-            "exit_ip": data.get("ip") or data.get("exit_ip") or data.get("query"),
-            "exit_country": str(data.get("country_code") or data.get("countryCode")
-                                or data.get("country") or c["country"]).upper(),
-            "city": data.get("city"), "org": org,
-            "asn": data.get("asn") or data.get("as"),
+            "exit_ip": pick("ip", "exit_ip", "query"),
+            "exit_country": str(pick("country_code", "countryCode", "country")
+                                or c["country"]).upper(),
+            "city": pick("city"), "org": org,
+            "asn": pick("asn", "as"),
             "latency_ms": num(data.get("responseTime") or data.get("latency_ms")
-                              or data.get("latency")),
+                              or data.get("latency")
+                              or exit_info.get("responseTime")),
             "residential": not is_dc,
             "residential_source": "checker", "checks": 1}
 
