@@ -1,0 +1,67 @@
+name: Build Linux UI
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "exe/**"
+      - ".github/workflows/build-linux.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Tk and Xvfb
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb scrot
+      - name: Self-test data layer
+        working-directory: exe
+        run: xvfb-run -a python app.py --selftest
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pyinstaller
+      - name: Build Linux binary
+        working-directory: exe
+        run: python -m PyInstaller --noconfirm --clean pool-filter-linux.spec
+      - name: Smoke-test binary self-test mode
+        working-directory: exe
+        run: xvfb-run -a ./dist/pool-filter --selftest
+      - name: Screenshot GUI (full virtual desktop)
+        working-directory: exe
+        continue-on-error: true
+        run: |
+          Xvfb :99 -screen 0 1280x800x24 &
+          export DISPLAY=:99
+          sleep 2
+          ./dist/pool-filter &
+          APP_PID=$!
+          sleep 8
+          scrot ui-screenshot-linux.png || true
+          kill $APP_PID || true
+          ls -la ui-screenshot-linux.png || true
+      - name: Package tar.gz
+        working-directory: exe
+        run: |
+          mkdir -p pkg
+          cp dist/pool-filter pkg/
+          cp logo.png pkg/ || true
+          printf '%s\n' 'pool-filter Linux UI 版' '' '运行：./pool-filter（需要图形桌面环境）' '若提示无权限：chmod +x pool-filter' '64 位 Linux（x86_64），glibc 较新的发行版（Ubuntu 22.04+ 等）' > pkg/使用说明.txt
+          tar -czf pool-filter-linux-ui.tar.gz -C pkg .
+          sha256sum pool-filter-linux-ui.tar.gz
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pool-filter-linux-ui
+          path: exe/pool-filter-linux-ui.tar.gz
+          if-no-files-found: error
+      - name: Upload UI screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: pool-filter-linux-ui-screenshot
+          path: exe/ui-screenshot-linux.png
+          if-no-files-found: warn
