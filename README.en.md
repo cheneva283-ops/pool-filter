@@ -22,7 +22,7 @@
 
 ### Option 2: Download the Release zip and run locally
 
-Windows users: download `pool-filter-windows.zip` from [Releases](https://github.com/cheneva283-ops/pool-filter/releases), unzip it and double-click `pool-filter.exe` — **no Python or runtime needed**. The exe is 64-bit for Windows 10/11 64-bit; Windows 7 and 32-bit systems are not supported. Linux is terminal-only (no UI): download `node-pool-linux.zip`, install Python 3.10+, run `./run.sh`, check `output/`. UI is Windows exe and status page only.
+Windows users: download `pool-filter-windows.zip` from [Releases](https://github.com/cheneva283-ops/pool-filter/releases), unzip it and double-click `pool-filter.exe` — **no Python or runtime needed**. The exe is 64-bit for Windows 10/11 64-bit; Windows 7 and 32-bit systems are not supported. Linux has a UI build: download `pool-filter-linux-ui.tar.gz`, extract and run `./pool-filter` (64-bit x86_64, graphical desktop required, Ubuntu 22.04+ or similar; `chmod +x pool-filter` if needed). The Linux terminal build remains available: download `node-pool-linux.zip`, install Python 3.10+, run `./run.sh`, check `output/`.
 
 To tweak parameters (nodes per country, concurrency, etc.), just edit the numbers in `config.json`.
 
@@ -59,7 +59,8 @@ Note: the 27.1.2 Windows zip contains only `pool-filter.exe` (single-file build,
 ## Running on both platforms
 
 - **Windows (exe, recommended)**: download and unzip `pool-filter-windows.zip` from Releases → double-click `pool-filter.exe`; no Python/runtime needed. Windows 10/11 64-bit; Windows 7 and 32-bit are not supported.
-- **Linux (terminal, no UI)**: download `node-pool-linux.zip` → Python 3.10+ → `./run.sh` → `output/`.
+- **Linux UI**: download `pool-filter-linux-ui.tar.gz` → extract → `./pool-filter` (x86_64 graphical desktop).
+- **Linux terminal**: download `node-pool-linux.zip` → Python 3.10+ → `./run.sh` → `output/`.
 - Or clone the repository and run `python pool.py` / `python3 pool.py` in the root; output goes to `output/`.
 - Environment variables override config, e.g. `MAX_PER_COUNTRY=10 python3 pool.py` (on Windows, `set MAX_PER_COUNTRY=10` first, then run).
 

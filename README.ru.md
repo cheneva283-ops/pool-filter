@@ -22,7 +22,7 @@
 
 ### Способ 2: Скачать Release zip и запустить локально
 
-Пользователям Windows: скачайте `pool-filter-windows.zip` из [Releases](https://github.com/cheneva283-ops/pool-filter/releases), распакуйте и дважды щёлкните `pool-filter.exe` — **Python и среда выполнения не нужны**. Exe 64-битный, для Windows 10/11 64-бит; Windows 7 и 32-битные системы не поддерживаются. Linux — только терминал (без UI): скачайте `node-pool-linux.zip`, установите Python 3.10+, запустите `./run.sh`, результат в `output/`. UI только в Windows exe и на странице статуса.
+Пользователям Windows: скачайте `pool-filter-windows.zip` из [Releases](https://github.com/cheneva283-ops/pool-filter/releases), распакуйте и дважды щёлкните `pool-filter.exe` — **Python и среда выполнения не нужны**. Exe 64-битный, для Windows 10/11 64-бит; Windows 7 и 32-битные системы не поддерживаются. Для Linux есть версия с UI: скачайте `pool-filter-linux-ui.tar.gz`, распакуйте и запустите `./pool-filter` (64-бит x86_64, нужен графический рабочий стол, Ubuntu 22.04+ и подобные; при необходимости `chmod +x pool-filter`). Терминальная версия Linux по-прежнему доступна: скачайте `node-pool-linux.zip`, установите Python 3.10+, запустите `./run.sh`, результат в `output/`.
 
 Чтобы изменить параметры (узлов на страну, параллелизм и т.д.), просто отредактируйте числа в `config.json`.
 
@@ -59,7 +59,8 @@ pool-filter/
 ## Запуск на обеих платформах
 
 - **Windows (exe, рекомендуется)**: скачайте и распакуйте `pool-filter-windows.zip` из Releases → дважды щёлкните `pool-filter.exe`; Python/среда выполнения не нужны. Windows 10/11 64-бит; Windows 7 и 32-бит не поддерживаются.
-- **Linux (терминал, без UI)**: `node-pool-linux.zip` → Python 3.10+ → `./run.sh` → `output/`.
+- **Linux UI**: `pool-filter-linux-ui.tar.gz` → распаковать → `./pool-filter` (x86_64, графический рабочий стол).
+- **Linux терминал**: `node-pool-linux.zip` → Python 3.10+ → `./run.sh` → `output/`.
 - Или клонируйте репозиторий и запустите `python pool.py` / `python3 pool.py` прямо в корне; вывод — в `output/`.
 - Переменные окружения перекрывают конфигурацию, напр. `MAX_PER_COUNTRY=10 python3 pool.py` (в Windows сначала `set MAX_PER_COUNTRY=10`, затем запуск).
 

@@ -22,7 +22,7 @@
 
 ### 方式二：下载 Release zip 本地运行
 
-Windows 用户到 [Releases](https://github.com/cheneva283-ops/pool-filter/releases) 下载 `pool-filter-windows.zip`，解压后直接双击 `pool-filter.exe` 即可，**无需安装 Python 或运行库**。exe 为 64 位程序，适用于 Windows 10/11 64 位；Windows 7 与 32 位系统不支持。Linux 为终端版（无 UI）：下载 `node-pool-linux.zip`，装 Python 3.10+ 后运行 `./run.sh`，结果看 `output/`。UI 只有 Windows exe 和状态页。
+Windows 用户到 [Releases](https://github.com/cheneva283-ops/pool-filter/releases) 下载 `pool-filter-windows.zip`，解压后直接双击 `pool-filter.exe` 即可，**无需安装 Python 或运行库**。exe 为 64 位程序，适用于 Windows 10/11 64 位；Windows 7 与 32 位系统不支持。Linux 有 UI 版：下载 `pool-filter-linux-ui.tar.gz`，解压后运行 `./pool-filter`（64 位 x86_64，需要图形桌面，Ubuntu 22.04+ 等较新发行版；无权限先 `chmod +x pool-filter`）。Linux 终端版仍可下载 `node-pool-linux.zip`，装 Python 3.10+ 后运行 `./run.sh`，结果看 `output/`。
 
 想改参数（每国节点数、并发等）编辑 `config.json` 的数字即可。
 
@@ -59,7 +59,8 @@ pool-filter/
 ## 两平台运行方法
 
 - **Windows（exe，推荐）**：下载 Release 的 `pool-filter-windows.zip` 解压 → 双击 `pool-filter.exe`，无需 Python/运行库；适用于 Windows 10/11 64 位，Windows 7 与 32 位不支持。
-- **Linux（终端版，无 UI）**：下载 `node-pool-linux.zip` → 装 Python 3.10+ → `./run.sh` → 看 `output/`。
+- **Linux UI 版**：下载 `pool-filter-linux-ui.tar.gz` → 解压 → `./pool-filter`（x86_64 图形桌面）。
+- **Linux 终端版**：下载 `node-pool-linux.zip` → 装 Python 3.10+ → `./run.sh` → 看 `output/`。
 - 也可克隆仓库后在根目录直接 `python pool.py` / `python3 pool.py`，输出到 `output/`。
 - 环境变量可覆盖配置，如 `MAX_PER_COUNTRY=10 python3 pool.py`（Windows 用 `set MAX_PER_COUNTRY=10` 后再运行）。
 
