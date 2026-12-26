@@ -83,3 +83,9 @@ pool-filter/
 
 > [!IMPORTANT]
 > 本程序为开源项目，无病毒无后门。若杀毒软件或 SmartScreen 提示风险，属未签名新程序的正常误报，请忽略并选择仍要运行；不放心可核对 SHA256 或查看源码自行构建。
+
+## 请作者喝杯奶茶
+
+如果这个项目帮到了你，欢迎打赏支持作者继续维护：
+
+USDT (TRC20): TQeLTmvy2UdTZgmjM48YZR9ZvXontHFJhS
